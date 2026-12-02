@@ -1,0 +1,117 @@
+// Esmeralda Soto 2024-1861
+import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/core/session/session_notifier.dart';
+import 'package:billify/features/auth/auth_providers.dart';
+import 'package:billify/features/auth/auth_routes.dart';
+import 'package:billify/features/auth/presentation/auth_validators.dart';
+import 'package:billify/features/auth/presentation/auth_widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _correo = TextEditingController();
+  final _clave = TextEditingController();
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _correo.dispose();
+    _clave.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final result = await ref
+          .read(authRepositoryProvider)
+          .login(correo: _correo.text.trim(), clave: _clave.text);
+      // Primero la bandera: así el router la ve cuando cambie la sesión.
+      ref
+          .read(mustChangePasswordProvider.notifier)
+          .set(value: result.debeCambiarClave);
+      await ref.read(sessionProvider.notifier).signIn(result.token);
+      if (!mounted) return;
+      if (result.debeCambiarClave) context.go(AuthRoutes.changePassword);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'No se pudo iniciar sesión. Intenta de nuevo.');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthFormLayout(
+      title: 'Iniciar sesión',
+      subtitle: 'Entra con tu correo y tu clave.',
+      children: [
+        Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ErrorBanner(message: _error),
+                TextFormField(
+                  controller: _correo,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  validator: AuthValidators.email,
+                  decoration: const InputDecoration(
+                    labelText: 'Correo',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                PasswordField(
+                  controller: _clave,
+                  label: 'Clave',
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  validator: (v) => AuthValidators.notEmpty(v, 'La clave'),
+                  onSubmitted: _submit,
+                ),
+                const SizedBox(height: 24),
+                LoadingButton(
+                  label: 'Entrar',
+                  loading: _loading,
+                  onPressed: _submit,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: _loading ? null : () => context.push(AuthRoutes.recover),
+          child: const Text('¿Olvidaste tu clave?'),
+        ),
+        TextButton(
+          onPressed: _loading ? null : () => context.push(AuthRoutes.register),
+          child: const Text('Crear cuenta'),
+        ),
+      ],
+    );
+  }
+}
