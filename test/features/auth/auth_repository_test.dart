@@ -1,68 +1,23 @@
 // Esmeralda Soto 2024-1861
-import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:billify/core/config/api_endpoints.dart';
 import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/core/network/auth_interceptor.dart';
-import 'package:billify/core/storage/token_storage.dart';
 import 'package:billify/features/auth/data/auth_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fake_adapter.dart';
+import '../../helpers/in_memory_token_storage.dart';
+
 const String _studentId = '20240000';
-
-class _MemoryTokenStorage implements TokenStorage {
-  _MemoryTokenStorage([this.token]);
-
-  String? token;
-
-  @override
-  Future<String?> read() async => token;
-
-  @override
-  Future<void> write(String value) async => token = value;
-
-  @override
-  Future<void> delete() async => token = null;
-}
-
-class _FakeAdapter implements HttpClientAdapter {
-  _FakeAdapter(this._handler);
-
-  final ResponseBody Function(RequestOptions options) _handler;
-  RequestOptions? lastRequest;
-
-  @override
-  void close({bool force = false}) {}
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    lastRequest = options;
-    return _handler(options);
-  }
-}
-
-ResponseBody _json(Map<String, dynamic> body, int status) {
-  return ResponseBody.fromString(
-    jsonEncode(body),
-    status,
-    headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    },
-  );
-}
 
 class _Harness {
   _Harness(
     ResponseBody Function(RequestOptions options) handler, {
     String? token,
-  }) : storage = _MemoryTokenStorage(token),
-       adapter = _FakeAdapter(handler) {
+  }) : storage = InMemoryTokenStorage(token),
+       adapter = FakeAdapter(handler) {
     final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
       ..httpClientAdapter = adapter;
     dio.interceptors.add(
@@ -75,15 +30,15 @@ class _Harness {
     repository = AuthRepository(dio);
   }
 
-  final _MemoryTokenStorage storage;
-  final _FakeAdapter adapter;
+  final InMemoryTokenStorage storage;
+  final FakeAdapter adapter;
   late final AuthRepository repository;
 }
 
 void main() {
   test('login correcto devuelve token, bandera y usuario', () async {
     final h = _Harness(
-      (_) => _json({
+      (_) => jsonResponse({
         'ok': true,
         'token': '20240000.abc123',
         'expira': '2026-12-10T12:00:00Z',
@@ -112,7 +67,7 @@ void main() {
 
   test('login con clave incorrecta lanza 401 sin cerrar sesión', () async {
     final h = _Harness(
-      (_) => _json({
+      (_) => jsonResponse({
         'ok': false,
         'error': 'Correo o clave incorrectos',
         'codigo': 'CREDENCIALES',
@@ -131,7 +86,7 @@ void main() {
 
   test('registro con correo repetido muestra el mensaje del API', () async {
     final h = _Harness(
-      (_) => _json({'ok': false, 'error': 'El correo ya existe'}, 409),
+      (_) => jsonResponse({'ok': false, 'error': 'El correo ya existe'}, 409),
     );
 
     expect(
@@ -151,14 +106,17 @@ void main() {
 
   test('recuperar clave devuelve la clave temporal', () async {
     final h = _Harness(
-      (_) => _json({'ok': true, 'clave_temporal': 'Xy7kP2qa'}, 200),
+      (_) => jsonResponse({'ok': true, 'clave_temporal': 'Xy7kP2qa'}, 200),
     );
 
     expect(await h.repository.resetPassword('juan@correo.com'), 'Xy7kP2qa');
   });
 
   test('cambiar clave con clave temporal no envía "actual"', () async {
-    final h = _Harness((_) => _json({'ok': true}, 200), token: 'tok.123');
+    final h = _Harness(
+      (_) => jsonResponse({'ok': true}, 200),
+      token: 'tok.123',
+    );
 
     await h.repository.changePassword(newPassword: 'nueva123');
 
@@ -168,7 +126,10 @@ void main() {
   });
 
   test('cambiar clave normal envía "actual" y "nueva"', () async {
-    final h = _Harness((_) => _json({'ok': true}, 200), token: 'tok.123');
+    final h = _Harness(
+      (_) => jsonResponse({'ok': true}, 200),
+      token: 'tok.123',
+    );
 
     await h.repository.changePassword(
       currentPassword: 'vieja123',
@@ -181,14 +142,14 @@ void main() {
 
   test('me acepta el usuario con o sin envoltorio', () async {
     final wrapped = _Harness(
-      (_) => _json({
+      (_) => jsonResponse({
         'ok': true,
         'usuario': {'id': 'u1', 'nombre': 'Ana', 'apellido': 'Gil'},
       }, 200),
       token: 'tok.123',
     );
     final unwrapped = _Harness(
-      (_) => _json({
+      (_) => jsonResponse({
         'id': 'u2',
         'nombre': 'Luis',
         'apellido': 'Mora',
