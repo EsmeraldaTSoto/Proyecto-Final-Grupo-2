@@ -4,11 +4,14 @@
 class ApiEndpoints {
   const ApiEndpoints._();
 
-  // Cuenta y sesión (rol 2)
-  static const String register = '/TODO_register';
-  static const String login = '/TODO_login';
-  static const String recoverPassword = '/TODO_recover_password';
-  static const String changePassword = '/TODO_change_password';
+  // Cuenta y sesión (rol 2 - Esmeralda Soto 2024-1861)
+  static const String register = '/usuarios';
+  static const String login = '/auth/login';
+  static const String recoverPassword = '/auth/reset';
+  static const String changePassword = '/auth/cambiar-clave';
+  static const String logout = '/auth/logout';
+  static const String me = '/auth/me';
+  static const String profilePhoto = '/auth/me/foto';
 
   // Clientes y productos (rol 3)
   static const String clients = '/TODO_clients';
