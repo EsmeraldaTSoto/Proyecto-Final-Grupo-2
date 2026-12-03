@@ -19,14 +19,14 @@ class RecoverPasswordScreen extends ConsumerStatefulWidget {
 
 class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _correo = TextEditingController();
+  final _email = TextEditingController();
   bool _loading = false;
   String? _error;
   String? _temporaryKey;
 
   @override
   void dispose() {
-    _correo.dispose();
+    _email.dispose();
     super.dispose();
   }
 
@@ -39,7 +39,7 @@ class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
     try {
       final key = await ref
           .read(authRepositoryProvider)
-          .resetPassword(_correo.text.trim());
+          .resetPassword(_email.text.trim());
       if (mounted) setState(() => _temporaryKey = key);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -77,7 +77,7 @@ class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
             children: [
               ErrorBanner(message: _error),
               TextFormField(
-                controller: _correo,
+                controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.done,
                 validator: AuthValidators.email,
@@ -105,7 +105,7 @@ class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
     return AuthFormLayout(
       title: 'Tu clave temporal',
       subtitle:
-      'Dura 1 hora y se puede usar una sola vez. Al entrar con ella te '
+          'Dura 1 hora y se puede usar una sola vez. Al entrar con ella te '
           'pediremos crear una clave nueva.',
       showBack: true,
       children: [

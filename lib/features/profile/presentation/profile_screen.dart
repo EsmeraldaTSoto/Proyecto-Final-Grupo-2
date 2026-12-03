@@ -98,6 +98,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  Future<void> _confirmDeletePhoto() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Quitar foto'),
+        content: const Text('¿Seguro que quieres quitar tu foto de perfil?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Quitar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _deletePhoto();
+  }
+
   Future<void> _confirmLogout() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -142,7 +164,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Widget _buildContent(AppUser user) {
     final theme = Theme.of(context);
-    final photo = _photoUrl(user.fotoUrl);
+    final photo = _photoUrl(user.photoUrl);
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -172,7 +194,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             if (photo != null)
               TextButton.icon(
-                onPressed: _busy ? null : _deletePhoto,
+                onPressed: _busy ? null : _confirmDeletePhoto,
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Quitar'),
               ),
@@ -180,7 +202,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
         const SizedBox(height: 16),
         Text(
-          user.nombreCompleto,
+          user.fullName,
           textAlign: TextAlign.center,
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.bold,
@@ -188,7 +210,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          user.correo,
+          user.email,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium,
         ),

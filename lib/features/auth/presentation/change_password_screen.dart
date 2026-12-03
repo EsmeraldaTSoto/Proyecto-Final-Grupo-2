@@ -22,17 +22,17 @@ class ChangePasswordScreen extends ConsumerStatefulWidget {
 
 class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _actual = TextEditingController();
-  final _nueva = TextEditingController();
-  final _confirmar = TextEditingController();
+  final _currentPassword = TextEditingController();
+  final _newPassword = TextEditingController();
+  final _confirmPassword = TextEditingController();
   bool _loading = false;
   String? _error;
 
   @override
   void dispose() {
-    _actual.dispose();
-    _nueva.dispose();
-    _confirmar.dispose();
+    _currentPassword.dispose();
+    _newPassword.dispose();
+    _confirmPassword.dispose();
     super.dispose();
   }
 
@@ -46,9 +46,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       await ref
           .read(authRepositoryProvider)
           .changePassword(
-        actual: forced ? null : _actual.text,
-        nueva: _nueva.text,
-      );
+            currentPassword: forced ? null : _currentPassword.text,
+            newPassword: _newPassword.text,
+          );
       ref.read(mustChangePasswordProvider.notifier).set(value: false);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -63,7 +63,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-              () => _error = 'No se pudo cambiar la clave. Intenta de nuevo.',
+          () => _error = 'No se pudo cambiar la clave. Intenta de nuevo.',
         );
       }
     } finally {
@@ -80,7 +80,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         title: forced ? 'Crea una clave nueva' : 'Cambiar clave',
         subtitle: forced
             ? 'Entraste con una clave temporal. Debes crear una clave nueva '
-            'para continuar.'
+                  'para continuar.'
             : null,
         showBack: !forced,
         children: [
@@ -93,7 +93,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 ErrorBanner(message: _error),
                 if (!forced) ...[
                   PasswordField(
-                    controller: _actual,
+                    controller: _currentPassword,
                     label: 'Clave actual',
                     textInputAction: TextInputAction.next,
                     validator: (v) =>
@@ -102,7 +102,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                   const SizedBox(height: 16),
                 ],
                 PasswordField(
-                  controller: _nueva,
+                  controller: _newPassword,
                   label: 'Clave nueva (mínimo 6 caracteres)',
                   textInputAction: TextInputAction.next,
                   validator: (v) =>
@@ -110,10 +110,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 ),
                 const SizedBox(height: 16),
                 PasswordField(
-                  controller: _confirmar,
+                  controller: _confirmPassword,
                   label: 'Confirmar clave nueva',
                   textInputAction: TextInputAction.done,
-                  validator: AuthValidators.confirm(() => _nueva.text),
+                  validator: AuthValidators.confirm(() => _newPassword.text),
                   onSubmitted: () => _submit(forced: forced),
                 ),
                 const SizedBox(height: 24),

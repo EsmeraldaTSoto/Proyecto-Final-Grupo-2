@@ -6,17 +6,17 @@ import 'package:billify/features/profile/data/profile_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>(
-      (ref) => AuthRepository(ref.watch(dioProvider)),
+  (ref) => AuthRepository(ref.watch(dioProvider)),
 );
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
-      (ref) => ProfileRepository(ref.watch(dioProvider)),
+  (ref) => ProfileRepository(ref.watch(dioProvider)),
 );
 
 /// Usuario de la sesión actual (`GET /auth/me`). Se vuelve a pedir cada vez
 /// que se abre el perfil.
 final currentUserProvider = FutureProvider.autoDispose<AppUser>(
-      (ref) => ref.watch(authRepositoryProvider).me(),
+  (ref) => ref.watch(authRepositoryProvider).me(),
 );
 
 /// `true` mientras el usuario entró con una clave temporal y debe cambiarla
@@ -29,6 +29,6 @@ class MustChangePasswordNotifier extends Notifier<bool> {
 }
 
 final mustChangePasswordProvider =
-NotifierProvider<MustChangePasswordNotifier, bool>(
-  MustChangePasswordNotifier.new,
-);
+    NotifierProvider<MustChangePasswordNotifier, bool>(
+      MustChangePasswordNotifier.new,
+    );

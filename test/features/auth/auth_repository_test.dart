@@ -38,10 +38,10 @@ class _FakeAdapter implements HttpClientAdapter {
 
   @override
   Future<ResponseBody> fetch(
-      RequestOptions options,
-      Stream<Uint8List>? requestStream,
-      Future<void>? cancelFuture,
-      ) async {
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
     lastRequest = options;
     return _handler(options);
   }
@@ -59,10 +59,10 @@ ResponseBody _json(Map<String, dynamic> body, int status) {
 
 class _Harness {
   _Harness(
-      ResponseBody Function(RequestOptions options) handler, {
-        String? token,
-      }) : storage = _MemoryTokenStorage(token),
-        adapter = _FakeAdapter(handler) {
+    ResponseBody Function(RequestOptions options) handler, {
+    String? token,
+  }) : storage = _MemoryTokenStorage(token),
+       adapter = _FakeAdapter(handler) {
     final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
       ..httpClientAdapter = adapter;
     dio.interceptors.add(
@@ -83,7 +83,7 @@ class _Harness {
 void main() {
   test('login correcto devuelve token, bandera y usuario', () async {
     final h = _Harness(
-          (_) => _json({
+      (_) => _json({
         'ok': true,
         'token': '20240000.abc123',
         'expira': '2026-12-10T12:00:00Z',
@@ -99,20 +99,20 @@ void main() {
     );
 
     final result = await h.repository.login(
-      correo: 'juan@correo.com',
-      clave: 'secreto123',
+      email: 'juan@correo.com',
+      password: 'secreto123',
     );
 
     expect(result.token, '20240000.abc123');
-    expect(result.debeCambiarClave, isTrue);
-    expect(result.usuario?.nombreCompleto, 'Juan Pérez');
+    expect(result.mustChangePassword, isTrue);
+    expect(result.user?.fullName, 'Juan Pérez');
     expect(h.adapter.lastRequest?.path, ApiEndpoints.login);
     expect(h.adapter.lastRequest?.headers['Authorization'], _studentId);
   });
 
   test('login con clave incorrecta lanza 401 sin cerrar sesión', () async {
     final h = _Harness(
-          (_) => _json({
+      (_) => _json({
         'ok': false,
         'error': 'Correo o clave incorrectos',
         'codigo': 'CREDENCIALES',
@@ -120,7 +120,7 @@ void main() {
     );
 
     expect(
-          () => h.repository.login(correo: 'a@b.com', clave: 'mala'),
+      () => h.repository.login(email: 'a@b.com', password: 'mala'),
       throwsA(
         isA<UnauthorizedException>()
             .having((e) => e.sessionExpired, 'sessionExpired', isFalse)
@@ -131,15 +131,15 @@ void main() {
 
   test('registro con correo repetido muestra el mensaje del API', () async {
     final h = _Harness(
-          (_) => _json({'ok': false, 'error': 'El correo ya existe'}, 409),
+      (_) => _json({'ok': false, 'error': 'El correo ya existe'}, 409),
     );
 
     expect(
-          () => h.repository.register(
-        correo: 'juan@correo.com',
-        nombre: 'Juan',
-        apellido: 'Pérez',
-        clave: 'secreto123',
+      () => h.repository.register(
+        email: 'juan@correo.com',
+        firstName: 'Juan',
+        lastName: 'Pérez',
+        password: 'secreto123',
       ),
       throwsA(
         isA<ServerException>()
@@ -151,7 +151,7 @@ void main() {
 
   test('recuperar clave devuelve la clave temporal', () async {
     final h = _Harness(
-          (_) => _json({'ok': true, 'clave_temporal': 'Xy7kP2qa'}, 200),
+      (_) => _json({'ok': true, 'clave_temporal': 'Xy7kP2qa'}, 200),
     );
 
     expect(await h.repository.resetPassword('juan@correo.com'), 'Xy7kP2qa');
@@ -160,7 +160,7 @@ void main() {
   test('cambiar clave con clave temporal no envía "actual"', () async {
     final h = _Harness((_) => _json({'ok': true}, 200), token: 'tok.123');
 
-    await h.repository.changePassword(nueva: 'nueva123');
+    await h.repository.changePassword(newPassword: 'nueva123');
 
     final body = h.adapter.lastRequest?.data as Map<dynamic, dynamic>;
     expect(body, {'nueva': 'nueva123'});
@@ -170,22 +170,25 @@ void main() {
   test('cambiar clave normal envía "actual" y "nueva"', () async {
     final h = _Harness((_) => _json({'ok': true}, 200), token: 'tok.123');
 
-    await h.repository.changePassword(actual: 'vieja123', nueva: 'nueva123');
+    await h.repository.changePassword(
+      currentPassword: 'vieja123',
+      newPassword: 'nueva123',
+    );
 
     final body = h.adapter.lastRequest?.data as Map<dynamic, dynamic>;
     expect(body, {'actual': 'vieja123', 'nueva': 'nueva123'});
   });
 
   test('me acepta el usuario con o sin envoltorio', () async {
-    final conEnvoltorio = _Harness(
-          (_) => _json({
+    final wrapped = _Harness(
+      (_) => _json({
         'ok': true,
         'usuario': {'id': 'u1', 'nombre': 'Ana', 'apellido': 'Gil'},
       }, 200),
       token: 'tok.123',
     );
-    final sinEnvoltorio = _Harness(
-          (_) => _json({
+    final unwrapped = _Harness(
+      (_) => _json({
         'id': 'u2',
         'nombre': 'Luis',
         'apellido': 'Mora',
@@ -194,9 +197,9 @@ void main() {
       token: 'tok.123',
     );
 
-    expect((await conEnvoltorio.repository.me()).nombreCompleto, 'Ana Gil');
-    final user = await sinEnvoltorio.repository.me();
-    expect(user.nombreCompleto, 'Luis Mora');
-    expect(user.fotoUrl, 'https://example.test/f.jpg');
+    expect((await wrapped.repository.me()).fullName, 'Ana Gil');
+    final user = await unwrapped.repository.me();
+    expect(user.fullName, 'Luis Mora');
+    expect(user.photoUrl, 'https://example.test/f.jpg');
   });
 }

@@ -10,43 +10,43 @@ String? _nonEmpty(Object? value) {
 class AppUser {
   const AppUser({
     required this.id,
-    required this.correo,
-    required this.nombre,
-    required this.apellido,
-    required this.matricula,
-    this.fotoUrl,
+    required this.email,
+    required this.firstName,
+    required this.lastName,
+    required this.studentId,
+    this.photoUrl,
   });
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
     id: '${json['id'] ?? ''}',
-    correo: '${json['correo'] ?? ''}',
-    nombre: '${json['nombre'] ?? ''}',
-    apellido: '${json['apellido'] ?? ''}',
-    matricula: '${json['matricula'] ?? ''}',
-    fotoUrl: _nonEmpty(json['foto_url']),
+    email: '${json['correo'] ?? ''}',
+    firstName: '${json['nombre'] ?? ''}',
+    lastName: '${json['apellido'] ?? ''}',
+    studentId: '${json['matricula'] ?? ''}',
+    photoUrl: _nonEmpty(json['foto_url']),
   );
 
   final String id;
-  final String correo;
-  final String nombre;
-  final String apellido;
-  final String matricula;
-  final String? fotoUrl;
+  final String email;
+  final String firstName;
+  final String lastName;
+  final String studentId;
+  final String? photoUrl;
 
-  String get nombreCompleto => '$nombre $apellido'.trim();
+  String get fullName => '$firstName $lastName'.trim();
 }
 
 /// Respuesta de `POST /auth/login`.
 class LoginResult {
   const LoginResult({
     required this.token,
-    required this.debeCambiarClave,
-    this.expira,
-    this.usuario,
+    required this.mustChangePassword,
+    this.expiresAt,
+    this.user,
   });
 
   final String token;
-  final bool debeCambiarClave;
-  final DateTime? expira;
-  final AppUser? usuario;
+  final bool mustChangePassword;
+  final DateTime? expiresAt;
+  final AppUser? user;
 }

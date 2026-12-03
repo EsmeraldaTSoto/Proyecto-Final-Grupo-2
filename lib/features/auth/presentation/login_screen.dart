@@ -18,15 +18,15 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _correo = TextEditingController();
-  final _clave = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   bool _loading = false;
   String? _error;
 
   @override
   void dispose() {
-    _correo.dispose();
-    _clave.dispose();
+    _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -39,14 +39,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       final result = await ref
           .read(authRepositoryProvider)
-          .login(correo: _correo.text.trim(), clave: _clave.text);
+          .login(email: _email.text.trim(), password: _password.text);
       // Primero la bandera: así el router la ve cuando cambie la sesión.
       ref
           .read(mustChangePasswordProvider.notifier)
-          .set(value: result.debeCambiarClave);
+          .set(value: result.mustChangePassword);
       await ref.read(sessionProvider.notifier).signIn(result.token);
       if (!mounted) return;
-      if (result.debeCambiarClave) context.go(AuthRoutes.changePassword);
+      if (result.mustChangePassword) context.go(AuthRoutes.changePassword);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -73,7 +73,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 ErrorBanner(message: _error),
                 TextFormField(
-                  controller: _correo,
+                  controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
@@ -85,7 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
                 PasswordField(
-                  controller: _clave,
+                  controller: _password,
                   label: 'Clave',
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.password],
