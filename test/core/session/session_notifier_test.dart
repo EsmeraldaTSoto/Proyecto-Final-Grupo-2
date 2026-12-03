@@ -4,22 +4,9 @@ import 'package:billify/core/storage/token_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _MemoryTokenStorage implements TokenStorage {
-  _MemoryTokenStorage([this.token]);
+import '../../helpers/in_memory_token_storage.dart';
 
-  String? token;
-
-  @override
-  Future<String?> read() async => token;
-
-  @override
-  Future<void> write(String value) async => token = value;
-
-  @override
-  Future<void> delete() async => token = null;
-}
-
-ProviderContainer _container(_MemoryTokenStorage storage) {
+ProviderContainer _container(InMemoryTokenStorage storage) {
   final container = ProviderContainer(
     overrides: [tokenStorageProvider.overrideWithValue(storage)],
   );
@@ -29,7 +16,7 @@ ProviderContainer _container(_MemoryTokenStorage storage) {
 
 void main() {
   test('sin token guardado la sesión queda no autenticada', () async {
-    final container = _container(_MemoryTokenStorage());
+    final container = _container(InMemoryTokenStorage());
 
     expect(container.read(sessionProvider), SessionStatus.unknown);
     await pumpEventQueue();
@@ -38,7 +25,7 @@ void main() {
   });
 
   test('con token guardado la sesión se restaura como autenticada', () async {
-    final container = _container(_MemoryTokenStorage('20240000.abc'));
+    final container = _container(InMemoryTokenStorage('20240000.abc'));
 
     container.read(sessionProvider);
     await pumpEventQueue();
@@ -47,7 +34,7 @@ void main() {
   });
 
   test('signIn guarda el token y autentica', () async {
-    final storage = _MemoryTokenStorage();
+    final storage = InMemoryTokenStorage();
     final container = _container(storage);
     await container.read(sessionProvider.notifier).signIn('20240000.abc');
 
@@ -56,7 +43,7 @@ void main() {
   });
 
   test('signOut borra el token y desautentica', () async {
-    final storage = _MemoryTokenStorage('20240000.abc');
+    final storage = InMemoryTokenStorage('20240000.abc');
     final container = _container(storage);
     container.read(sessionProvider);
     await pumpEventQueue();
@@ -68,7 +55,7 @@ void main() {
   });
 
   test('handleSessionExpired deja la sesión no autenticada', () async {
-    final container = _container(_MemoryTokenStorage('20240000.abc'));
+    final container = _container(InMemoryTokenStorage('20240000.abc'));
     container.read(sessionProvider);
     await pumpEventQueue();
 

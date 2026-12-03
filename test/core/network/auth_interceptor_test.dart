@@ -1,66 +1,12 @@
-import 'dart:typed_data';
-
 import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/core/network/auth_interceptor.dart';
-import 'package:billify/core/storage/token_storage.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fake_adapter.dart';
+import '../../helpers/in_memory_token_storage.dart';
+
 const String studentId = '2024-2153_test';
-
-class InMemoryTokenStorage implements TokenStorage {
-  InMemoryTokenStorage([this.token]);
-
-  String? token;
-
-  @override
-  Future<String?> read() async => token;
-
-  @override
-  Future<void> write(String value) async {
-    token = value;
-  }
-
-  @override
-  Future<void> delete() async {
-    token = null;
-  }
-}
-
-class FakeAdapter implements HttpClientAdapter {
-  FakeAdapter(this._handler);
-
-  final Future<ResponseBody> Function(RequestOptions options) _handler;
-  RequestOptions? lastRequest;
-
-  @override
-  void close({bool force = false}) {}
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) {
-    lastRequest = options;
-    return _handler(options);
-  }
-}
-
-ResponseBody jsonResponse(
-  String body,
-  int status, {
-  Map<String, List<String>>? headers,
-}) {
-  return ResponseBody.fromString(
-    body,
-    status,
-    headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-      ...?headers,
-    },
-  );
-}
 
 class Harness {
   Harness({
