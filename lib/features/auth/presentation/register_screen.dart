@@ -7,6 +7,7 @@ import 'package:billify/features/auth/presentation/auth_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:billify/core/utils/validators.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -85,7 +86,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 controller: _firstName,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
-                validator: (v) => AuthValidators.notEmpty(v, 'El nombre'),
+                validator: (v) =>
+                    Validators.notEmpty(v, 'El nombre es obligatorio.'),
                 decoration: const InputDecoration(
                   labelText: 'Nombre',
                   border: OutlineInputBorder(),
@@ -96,7 +98,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 controller: _lastName,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
-                validator: (v) => AuthValidators.notEmpty(v, 'El apellido'),
+                validator: (v) =>
+                    Validators.notEmpty(v, 'El apellido es obligatorio.'),
                 decoration: const InputDecoration(
                   labelText: 'Apellido',
                   border: OutlineInputBorder(),
@@ -107,7 +110,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
-                validator: AuthValidators.email,
+                validator: Validators.email,
                 decoration: const InputDecoration(
                   labelText: 'Correo',
                   border: OutlineInputBorder(),

@@ -3,11 +3,11 @@ import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/core/session/session_notifier.dart';
 import 'package:billify/features/auth/auth_providers.dart';
 import 'package:billify/features/auth/auth_routes.dart';
-import 'package:billify/features/auth/presentation/auth_validators.dart';
 import 'package:billify/features/auth/presentation/auth_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:billify/core/utils/validators.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -77,7 +77,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
-                  validator: AuthValidators.email,
+                  validator: Validators.email,
                   decoration: const InputDecoration(
                     labelText: 'Correo',
                     border: OutlineInputBorder(),
@@ -89,7 +89,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   label: 'Clave',
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.password],
-                  validator: (v) => AuthValidators.notEmpty(v, 'La clave'),
+                  validator: (v) =>
+                      Validators.notEmpty(v, 'La clave es obligatoria.'),
                   onSubmitted: _submit,
                 ),
                 const SizedBox(height: 24),

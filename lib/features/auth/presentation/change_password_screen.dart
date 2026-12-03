@@ -8,6 +8,7 @@ import 'package:billify/features/auth/session_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:billify/core/utils/validators.dart';
 
 /// Cambiar clave. Si el usuario entró con una clave temporal
 /// (`mustChangePasswordProvider`), es obligatorio: no pide la clave actual y
@@ -96,8 +97,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     controller: _currentPassword,
                     label: 'Clave actual',
                     textInputAction: TextInputAction.next,
-                    validator: (v) =>
-                        AuthValidators.notEmpty(v, 'La clave actual'),
+                    validator: (v) => Validators.notEmpty(
+                      v,
+                      'La clave actual es obligatoria.',
+                    ),
                   ),
                   const SizedBox(height: 16),
                 ],
