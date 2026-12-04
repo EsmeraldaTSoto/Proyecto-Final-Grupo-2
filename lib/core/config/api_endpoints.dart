@@ -1,6 +1,6 @@
-/// IMPORTANTE: los valores `TODO_...` son marcadores. Reemplacenlos con las
-/// rutas exactas de https://factura.ia3x.com/apix antes de integrar.
-/// Agreguen, renombren o eliminen constantes según lo que documente el API.
+/// Rutas del API (https://factura.ia3x.com/apix/docs, versión 1.5.0), relativas
+/// a `AppConfig.baseUrl`. Los ids se agregan al usarlas: `'${clients}/$id'`.
+/// Cada rol agrega aquí las rutas nuevas que necesite su módulo.
 class ApiEndpoints {
   const ApiEndpoints._();
 
@@ -14,16 +14,16 @@ class ApiEndpoints {
   static const String profilePhoto = '/auth/me/foto';
 
   // Clientes y productos (rol 3)
-  static const String clients = '/TODO_clients';
-  static const String products = '/TODO_products';
-  static const String rncLookup = '/TODO_rnc_lookup';
-  static const String news = '/TODO_news';
+  static const String clients = '/clientes';
+  static const String products = '/productos';
+  static const String rncLookup = '/rnc';
+  static const String news = '/noticias';
 
   // Emisión y facturas (roles 4, 5 y 6)
-  static const String emitInvoice = '/TODO_emit_invoice';
-  static const String invoices = '/TODO_invoices';
+  static const String emitInvoice = '/facturas';
+  static const String invoices = '/facturas';
 
   // Comunidad (rol 7)
-  static const String videos = '/TODO_videos';
-  static const String forumPosts = '/TODO_forum_posts';
+  static const String videos = '/videos';
+  static const String forumPosts = '/foro/preguntas';
 }
