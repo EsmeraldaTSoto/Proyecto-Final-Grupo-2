@@ -96,7 +96,8 @@ class ProductInput {
   final String name;
   final double price;
 
-  /// Debe ser único por usuario, así que un campo vacío se pasa como null.
+  /// Debe ser único por usuario. Al crear, un campo vacío se pasa como null;
+  /// al editar se envía '' para borrar el código que ya tenía.
   final String? code;
   final String? description;
   final String? category;
