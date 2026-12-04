@@ -17,6 +17,7 @@ class ApiEndpoints {
   static const String clients = '/clientes';
   static const String products = '/productos';
   static const String rncLookup = '/rnc';
+  static const String catalogs = '/catalogos';
   static const String news = '/noticias';
 
   // Emisión y facturas (roles 4, 5 y 6)

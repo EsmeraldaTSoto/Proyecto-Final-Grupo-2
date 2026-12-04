@@ -17,7 +17,7 @@ class Product {
     this.code,
     this.description = '',
     this.category = '',
-    this.itbisRate = 18,
+    this.itbisRate,
     this.priceWithItbis,
     this.unitCode = 47,
     this.unitName = '',
@@ -39,13 +39,14 @@ class Product {
       code: json['codigo']?.toString(),
       description: json['descripcion']?.toString() ?? '',
       category: json['categoria']?.toString() ?? '',
-      itbisRate: double.tryParse('${json['tasa_itbis']}')?.toInt() ?? 18,
+      itbisRate: double.tryParse('${json['tasa_itbis']}')?.toInt(),
       priceWithItbis: double.tryParse('${json['precio_con_itbis']}'),
       unitCode: int.tryParse('${json['unidad_medida']}') ?? 47,
       unitName: json['unidad_nombre']?.toString() ?? '',
       type: isService ? ProductType.service : ProductType.product,
       imageUrl: json['imagen_url']?.toString(),
-      active: json['activo'] != false && json['activo'] != 0,
+      // Puede llegar como booleano, número o texto.
+      active: !const {'false', '0'}.contains('${json['activo']}'),
       createdAt: DateTime.tryParse('${json['creado']}'),
       updatedAt: DateTime.tryParse('${json['actualizado']}'),
     );
@@ -60,8 +61,8 @@ class Product {
   final String description;
   final String category;
 
-  /// 18, 16 o 0.
-  final int itbisRate;
+  /// 18, 16 o 0. Es null si el API no la envía: no se asume ninguna tasa.
+  final int? itbisRate;
   final double? priceWithItbis;
 
   /// Código DGII de la unidad de medida (47 es "Unidad").
@@ -96,7 +97,8 @@ class ProductInput {
   final String name;
   final double price;
 
-  /// Debe ser único por usuario, así que un campo vacío se pasa como null.
+  /// Debe ser único por usuario. Al crear, un campo vacío se pasa como null;
+  /// al editar se envía '' para borrar el código que ya tenía.
   final String? code;
   final String? description;
   final String? category;

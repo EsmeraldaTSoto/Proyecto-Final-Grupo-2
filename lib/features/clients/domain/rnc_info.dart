@@ -1,10 +1,6 @@
 /// Datos del contribuyente que devuelve GET /rnc/{rnc}.
 class RncInfo {
-  const RncInfo({
-    required this.name,
-    this.tradeName = '',
-    this.status = '',
-  });
+  const RncInfo({required this.name, this.tradeName = '', this.status = ''});
 
   factory RncInfo.fromJson(Map<String, dynamic> json) {
     return RncInfo(

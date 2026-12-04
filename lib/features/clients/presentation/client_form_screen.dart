@@ -1,4 +1,6 @@
 import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/core/utils/form_values.dart';
+import 'package:billify/core/utils/validators.dart';
 import 'package:billify/features/clients/data/clients_repository.dart';
 import 'package:billify/features/clients/domain/client.dart';
 import 'package:flutter/material.dart';
@@ -71,20 +73,22 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final client = widget.client;
+    // El PUT modifica solo los campos enviados, así que provincia, municipio
+    // y coordenadas se conservan aunque este formulario no los envíe.
     final input = ClientInput(
       name: _name.text,
-      rnc: _rnc.text.trim(),
-      tradeName: _tradeName.text.trim(),
-      phone: _phone.text.trim(),
-      email: _email.text.trim(),
-      address: _address.text.trim(),
-      notes: _notes.text.trim(),
+      rnc: optionalText(_rnc.text, client?.rnc),
+      tradeName: optionalText(_tradeName.text, client?.tradeName),
+      phone: optionalText(_phone.text, client?.phone),
+      email: optionalText(_email.text, client?.email),
+      address: optionalText(_address.text, client?.address),
+      notes: optionalText(_notes.text, client?.notes),
     );
 
     setState(() => _saving = true);
     try {
       final repository = ref.read(clientsRepositoryProvider);
-      final client = widget.client;
       if (client == null) {
         await repository.create(input);
       } else {
@@ -100,9 +104,8 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   String? _validateRnc(String? value) {
@@ -111,30 +114,13 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
     return 'Escribe 9 dígitos (RNC) u 11 (cédula).';
   }
 
-  String? _validateName(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'El nombre es obligatorio.';
-    }
-    return null;
-  }
-
-  String? _validateEmail(String? value) {
-    final text = value?.trim() ?? '';
-    if (text.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
-      return null;
-    }
-    return 'Revisa el formato del correo.';
-  }
-
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.client == null ? 'Nuevo cliente' : 'Editar cliente',
-        ),
+        title: Text(widget.client == null ? 'Nuevo cliente' : 'Editar cliente'),
       ),
       body: SafeArea(
         child: Form(
@@ -164,7 +150,8 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                 _field(
                   controller: _name,
                   label: 'Nombre o razón social',
-                  validator: _validateName,
+                  validator: (value) =>
+                      Validators.notEmpty(value, 'El nombre es obligatorio.'),
                 ),
                 gap,
                 _field(controller: _tradeName, label: 'Nombre comercial'),
@@ -179,7 +166,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                   controller: _email,
                   label: 'Correo',
                   keyboardType: TextInputType.emailAddress,
-                  validator: _validateEmail,
+                  validator: (value) => Validators.email(value, optional: true),
                 ),
                 gap,
                 _field(controller: _address, label: 'Dirección'),

@@ -5,6 +5,8 @@ import 'package:billify/core/widgets/placeholder_screen.dart';
 import 'package:billify/features/auth/auth_providers.dart';
 import 'package:billify/features/auth/auth_routes.dart';
 import 'package:billify/features/clients/presentation/clients_screen.dart';
+import 'package:billify/features/news/news_routes.dart';
+import 'package:billify/features/products/products_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -41,6 +43,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const Scaffold(body: LoadingView()),
       ),
       ...authRoutes(),
+      ...productRoutes(),
+      ...newsRoutes(),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [

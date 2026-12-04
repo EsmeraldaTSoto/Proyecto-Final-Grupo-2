@@ -1,4 +1,6 @@
 import 'package:billify/features/auth/auth_routes.dart';
+import 'package:billify/features/news/news_routes.dart';
+import 'package:billify/features/products/products_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -46,6 +48,16 @@ class MoreScreen extends StatelessWidget {
     appBar: AppBar(title: const Text('Más')),
     body: ListView(
       children: [
+        ListTile(
+          leading: const Icon(Icons.inventory_2_outlined),
+          title: const Text('Productos y servicios'),
+          onTap: () => context.push(ProductRoutes.list),
+        ),
+        ListTile(
+          leading: const Icon(Icons.newspaper_outlined),
+          title: const Text('Noticias'),
+          onTap: () => context.push(NewsRoutes.list),
+        ),
         ListTile(
           leading: const Icon(Icons.person_outline),
           title: const Text('Mi perfil'),

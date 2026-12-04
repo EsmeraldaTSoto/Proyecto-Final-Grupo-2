@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/core/widgets/error_view.dart';
+import 'package:billify/core/widgets/loading_view.dart';
 import 'package:billify/features/clients/data/clients_repository.dart';
 import 'package:billify/features/clients/domain/client.dart';
 import 'package:billify/features/clients/presentation/client_form_screen.dart';
@@ -154,9 +156,8 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -179,7 +180,6 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   labelText: 'Buscar por nombre, RNC o correo',
-                  border: const OutlineInputBorder(),
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _searchController.text.isEmpty
                       ? null
@@ -199,28 +199,10 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   }
 
   Widget _buildContent() {
-    if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(semanticsLabel: 'Cargando clientes'),
-      );
-    }
+    if (_loading) return const LoadingView(message: 'Cargando clientes');
 
     final error = _error;
-    if (error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(error, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: _load, child: const Text('Reintentar')),
-            ],
-          ),
-        ),
-      );
-    }
+    if (error != null) return ErrorView(message: error, onRetry: _load);
 
     if (_clients.isEmpty) {
       return Center(
