@@ -61,7 +61,7 @@ sealed class ApiException implements Exception {
     final apiMessage = _extractMessage(response?.data);
 
     if (status == 401) {
-      if (hadToken) {
+      if (hadToken && _extractCode(response?.data) != 'CLAVE_ACTUAL') {
         return const UnauthorizedException(
           sessionExpired: true,
           message: 'Tu sesión expiró. Inicia sesión de nuevo.',
@@ -129,6 +129,14 @@ sealed class ApiException implements Exception {
       if (text.isNotEmpty && !text.startsWith('<') && text.length <= 200) {
         return text;
       }
+    }
+    return null;
+  }
+
+  static String? _extractCode(dynamic data) {
+    if (data is Map) {
+      final value = data['codigo'];
+      if (value is String && value.isNotEmpty) return value;
     }
     return null;
   }
