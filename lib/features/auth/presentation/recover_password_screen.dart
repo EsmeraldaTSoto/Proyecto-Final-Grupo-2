@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:billify/core/utils/validators.dart';
 
+/// Recuperar clave: pide el correo y muestra una clave temporal.
 class RecoverPasswordScreen extends ConsumerStatefulWidget {
   const RecoverPasswordScreen({super.key});
 
@@ -21,7 +22,12 @@ class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   bool _loading = false;
+
+  /// Mensaje de error del API o de red que se muestra arriba del formulario.
   String? _error;
+
+  /// Clave temporal devuelta por el API. Mientras es `null` se muestra el
+  /// formulario; cuando llega, se muestra el resultado.
   String? _temporaryKey;
 
   @override
@@ -30,6 +36,7 @@ class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
     super.dispose();
   }
 
+  /// Valida el correo y pide la clave temporal.
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -52,6 +59,7 @@ class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
     }
   }
 
+  /// Copia la clave temporal al portapapeles.
   Future<void> _copy(String key) async {
     await Clipboard.setData(ClipboardData(text: key));
     if (!mounted) return;
@@ -62,6 +70,7 @@ class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final key = _temporaryKey;
+    // Ya se generó la clave: se muestra el resultado en lugar del formulario.
     if (key != null) return _buildResult(context, key);
 
     return AuthFormLayout(
@@ -76,16 +85,14 @@ class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ErrorBanner(message: _error),
+              // El borde del campo viene de `AppTheme`.
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.done,
                 validator: Validators.email,
                 onFieldSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(
-                  labelText: 'Correo',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Correo'),
               ),
               const SizedBox(height: 24),
               LoadingButton(
@@ -100,12 +107,14 @@ class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
     );
   }
 
+  /// Pantalla con la clave temporal, un botón para copiarla y otro para ir
+  /// al login.
   Widget _buildResult(BuildContext context, String key) {
     final theme = Theme.of(context);
     return AuthFormLayout(
       title: 'Tu clave temporal',
       subtitle:
-          'Dura 1 hora y se puede usar una sola vez. Al entrar con ella te '
+      'Dura 1 hora y se puede usar una sola vez. Al entrar con ella te '
           'pediremos crear una clave nueva.',
       showBack: true,
       children: [
