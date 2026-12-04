@@ -1,4 +1,5 @@
 import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/core/utils/form_values.dart';
 import 'package:billify/core/utils/validators.dart';
 import 'package:billify/features/clients/data/clients_repository.dart';
 import 'package:billify/features/clients/domain/client.dart';
@@ -72,20 +73,22 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final client = widget.client;
+    // El PUT modifica solo los campos enviados, así que provincia, municipio
+    // y coordenadas se conservan aunque este formulario no los envíe.
     final input = ClientInput(
       name: _name.text,
-      rnc: _rnc.text.trim(),
-      tradeName: _tradeName.text.trim(),
-      phone: _phone.text.trim(),
-      email: _email.text.trim(),
-      address: _address.text.trim(),
-      notes: _notes.text.trim(),
+      rnc: optionalText(_rnc.text, client?.rnc),
+      tradeName: optionalText(_tradeName.text, client?.tradeName),
+      phone: optionalText(_phone.text, client?.phone),
+      email: optionalText(_email.text, client?.email),
+      address: optionalText(_address.text, client?.address),
+      notes: optionalText(_notes.text, client?.notes),
     );
 
     setState(() => _saving = true);
     try {
       final repository = ref.read(clientsRepositoryProvider);
-      final client = widget.client;
       if (client == null) {
         await repository.create(input);
       } else {

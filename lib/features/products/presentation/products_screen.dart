@@ -275,12 +275,12 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             if (!product.active) 'Inactivo',
           ].where((value) => value.isNotEmpty).join(' · ');
 
+          final rate = product.itbisRate;
+          final itbis = rate == null ? '(ITBIS sin dato)' : '+ ITBIS $rate%';
+
           return ListTile(
             title: Text(product.name),
-            subtitle: Text(
-              '${formatPrice(product.price)} + ITBIS ${product.itbisRate}%'
-              '\n$details',
-            ),
+            subtitle: Text('${formatPrice(product.price)} $itbis\n$details'),
             isThreeLine: true,
             onTap: () => _openForm(product),
             trailing: IconButton(

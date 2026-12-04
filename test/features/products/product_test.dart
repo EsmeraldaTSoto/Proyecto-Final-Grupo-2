@@ -17,6 +17,17 @@ void main() {
     expect(product.active, isTrue);
   });
 
+  test('no asume el ITBIS y lee activo como texto', () {
+    final product = Product.fromJson({
+      'id': 'p2',
+      'nombre': 'Mouse',
+      'activo': '0',
+    });
+
+    expect(product.itbisRate, isNull);
+    expect(product.active, isFalse);
+  });
+
   test('envía el tipo como bien_servicio y omite el código vacío', () {
     const input = ProductInput(
       name: 'Mouse',

@@ -1,4 +1,5 @@
 import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/core/utils/form_values.dart';
 import 'package:billify/core/utils/validators.dart';
 import 'package:billify/features/products/data/products_repository.dart';
 import 'package:billify/features/products/domain/product.dart';
@@ -35,7 +36,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   );
 
   late ProductType _type = widget.product?.type ?? ProductType.product;
-  late int _itbisRate = widget.product?.itbisRate ?? 18;
+
+  /// Un producto nuevo empieza en 18. Al editar uno sin tasa queda vacía para
+  /// que se elija, en lugar de asumirla.
+  late int? _itbisRate = widget.product == null
+      ? 18
+      : widget.product!.itbisRate;
   late int _unitCode = widget.product?.unitCode ?? 47;
   late bool _active = widget.product?.active ?? true;
 
@@ -82,17 +88,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final product = widget.product;
-    final code = _code.text.trim();
-    // El código es único: vacío solo se envía para borrar uno que ya existía.
-    final hadCode = product?.code?.isNotEmpty ?? false;
 
     final input = ProductInput(
       name: _name.text,
       price: double.parse(_price.text.trim()),
-      code: code.isEmpty && !hadCode ? null : code,
-      description: _description.text.trim(),
-      category: _category.text.trim(),
-      itbisRate: _itbisRate,
+      code: optionalText(_code.text, product?.code),
+      description: optionalText(_description.text, product?.description),
+      category: optionalText(_category.text, product?.category),
+      itbisRate: _itbisRate!,
       unitCode: _unitCode,
       type: _type,
       active: _active,
@@ -187,8 +190,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'Nombre'),
-                  validator: (value) =>
-                      Validators.notEmpty(value, 'El nombre es obligatorio.'),
+                  validator: (value) {
+                    const max = ProductInput.maxNameLength;
+                    if ((value?.trim().length ?? 0) > max) {
+                      return 'Máximo $max caracteres.';
+                    }
+                    return Validators.notEmpty(
+                      value,
+                      'El nombre es obligatorio.',
+                    );
+                  },
                 ),
                 gap,
                 TextFormField(
@@ -208,10 +219,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   initialValue: _itbisRate,
                   decoration: const InputDecoration(labelText: 'Tasa de ITBIS'),
                   items: [
-                    for (final rate in {18, 16, 0, _itbisRate})
+                    for (final rate in {18, 16, 0, ?_itbisRate})
                       DropdownMenuItem(value: rate, child: Text('$rate%')),
                   ],
                   onChanged: (value) => _itbisRate = value ?? _itbisRate,
+                  validator: (value) =>
+                      value == null ? 'Elige la tasa de ITBIS.' : null,
                 ),
                 gap,
                 DropdownButtonFormField<int>(
