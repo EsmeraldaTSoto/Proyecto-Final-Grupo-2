@@ -14,19 +14,19 @@ class AuthRepository {
 
   /// `POST /usuarios` (auth: matrícula). 201 / 409 correo existe / 422.
   Future<AppUser> register({
-    required String correo,
-    required String nombre,
-    required String apellido,
-    required String clave,
+    required String email,
+    required String firstName,
+    required String lastName,
+    required String password,
   }) {
     return guardApi(() async {
       final res = await _dio.post<dynamic>(
         ApiEndpoints.register,
         data: {
-          'correo': correo,
-          'nombre': nombre,
-          'apellido': apellido,
-          'clave': clave,
+          'correo': email,
+          'nombre': firstName,
+          'apellido': lastName,
+          'clave': password,
         },
       );
       final user = bodyAsMap(res)['usuario'];
@@ -36,11 +36,11 @@ class AuthRepository {
   }
 
   /// `POST /auth/login` (auth: matrícula). 401 si correo o clave fallan.
-  Future<LoginResult> login({required String correo, required String clave}) {
+  Future<LoginResult> login({required String email, required String password}) {
     return guardApi(() async {
       final res = await _dio.post<dynamic>(
         ApiEndpoints.login,
-        data: {'correo': correo, 'clave': clave},
+        data: {'correo': email, 'clave': password},
       );
       final body = bodyAsMap(res);
       final token = body['token'];
@@ -48,36 +48,42 @@ class AuthRepository {
       final user = body['usuario'];
       return LoginResult(
         token: token,
-        debeCambiarClave: body['debe_cambiar_clave'] == true,
-        expira: DateTime.tryParse('${body['expira'] ?? ''}'),
-        usuario: user is Map<String, dynamic> ? AppUser.fromJson(user) : null,
+        mustChangePassword: body['debe_cambiar_clave'] == true,
+        expiresAt: DateTime.tryParse('${body['expira'] ?? ''}'),
+        user: user is Map<String, dynamic> ? AppUser.fromJson(user) : null,
       );
     });
   }
 
   /// `POST /auth/reset` (auth: matrícula). Devuelve la clave temporal
   /// (1 hora, un solo uso). 404 si el correo no existe.
-  Future<String> resetPassword(String correo) {
+  Future<String> resetPassword(String email) {
     return guardApi(() async {
       final res = await _dio.post<dynamic>(
         ApiEndpoints.recoverPassword,
-        data: {'correo': correo},
+        data: {'correo': email},
       );
-      final clave = bodyAsMap(res)['clave_temporal'];
-      if (clave is! String || clave.isEmpty) throw const UnknownApiException();
-      return clave;
+      final temporary = bodyAsMap(res)['clave_temporal'];
+      if (temporary is! String || temporary.isEmpty) {
+        throw const UnknownApiException();
+      }
+      return temporary;
     });
   }
 
   /// `POST /auth/cambiar-clave` (auth: token). `actual` no se envía si la
   /// sesión se abrió con una clave temporal.
-  Future<void> changePassword({String? actual, required String nueva}) {
+  Future<void> changePassword({
+    String? currentPassword,
+    required String newPassword,
+  }) {
     return guardApi(() async {
       await _dio.post<dynamic>(
         ApiEndpoints.changePassword,
         data: {
-          'nueva': nueva,
-          if (actual != null && actual.isNotEmpty) 'actual': actual,
+          'nueva': newPassword,
+          if (currentPassword != null && currentPassword.isNotEmpty)
+            'actual': currentPassword,
         },
       );
     });

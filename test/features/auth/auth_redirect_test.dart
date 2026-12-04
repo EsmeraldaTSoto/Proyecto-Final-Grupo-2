@@ -4,10 +4,10 @@ import 'package:billify/features/auth/auth_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 String? _redirect(
-    SessionStatus session,
-    String location, {
-      bool mustChange = false,
-    }) => authRedirect(
+  SessionStatus session,
+  String location, {
+  bool mustChange = false,
+}) => authRedirect(
   session: session,
   mustChangePassword: mustChange,
   location: location,

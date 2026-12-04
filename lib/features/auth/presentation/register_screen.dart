@@ -7,6 +7,7 @@ import 'package:billify/features/auth/presentation/auth_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:billify/core/utils/validators.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -17,21 +18,21 @@ class RegisterScreen extends ConsumerStatefulWidget {
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nombre = TextEditingController();
-  final _apellido = TextEditingController();
-  final _correo = TextEditingController();
-  final _clave = TextEditingController();
-  final _confirmar = TextEditingController();
+  final _firstName = TextEditingController();
+  final _lastName = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
   bool _loading = false;
   String? _error;
 
   @override
   void dispose() {
-    _nombre.dispose();
-    _apellido.dispose();
-    _correo.dispose();
-    _clave.dispose();
-    _confirmar.dispose();
+    _firstName.dispose();
+    _lastName.dispose();
+    _email.dispose();
+    _password.dispose();
+    _confirmPassword.dispose();
     super.dispose();
   }
 
@@ -45,11 +46,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       await ref
           .read(authRepositoryProvider)
           .register(
-        correo: _correo.text.trim(),
-        nombre: _nombre.text.trim(),
-        apellido: _apellido.text.trim(),
-        clave: _clave.text,
-      );
+            email: _email.text.trim(),
+            firstName: _firstName.text.trim(),
+            lastName: _lastName.text.trim(),
+            password: _password.text,
+          );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Cuenta creada. Ahora inicia sesión.')),
@@ -60,7 +61,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-              () => _error = 'No se pudo crear la cuenta. Intenta de nuevo.',
+          () => _error = 'No se pudo crear la cuenta. Intenta de nuevo.',
         );
       }
     } finally {
@@ -82,10 +83,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             children: [
               ErrorBanner(message: _error),
               TextFormField(
-                controller: _nombre,
+                controller: _firstName,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
-                validator: (v) => AuthValidators.notEmpty(v, 'El nombre'),
+                validator: (v) =>
+                    Validators.notEmpty(v, 'El nombre es obligatorio.'),
                 decoration: const InputDecoration(
                   labelText: 'Nombre',
                   border: OutlineInputBorder(),
@@ -93,10 +95,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               ),
               const SizedBox(height: 16),
               TextFormField(
-                controller: _apellido,
+                controller: _lastName,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
-                validator: (v) => AuthValidators.notEmpty(v, 'El apellido'),
+                validator: (v) =>
+                    Validators.notEmpty(v, 'El apellido es obligatorio.'),
                 decoration: const InputDecoration(
                   labelText: 'Apellido',
                   border: OutlineInputBorder(),
@@ -104,10 +107,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               ),
               const SizedBox(height: 16),
               TextFormField(
-                controller: _correo,
+                controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
-                validator: AuthValidators.email,
+                validator: Validators.email,
                 decoration: const InputDecoration(
                   labelText: 'Correo',
                   border: OutlineInputBorder(),
@@ -115,17 +118,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               ),
               const SizedBox(height: 16),
               PasswordField(
-                controller: _clave,
+                controller: _password,
                 label: 'Clave (mínimo 6 caracteres)',
                 textInputAction: TextInputAction.next,
                 validator: AuthValidators.password,
               ),
               const SizedBox(height: 16),
               PasswordField(
-                controller: _confirmar,
+                controller: _confirmPassword,
                 label: 'Confirmar clave',
                 textInputAction: TextInputAction.done,
-                validator: AuthValidators.confirm(() => _clave.text),
+                validator: AuthValidators.confirm(() => _password.text),
                 onSubmitted: _submit,
               ),
               const SizedBox(height: 24),

@@ -33,7 +33,6 @@ class ProfileRepository {
       final res = await _dio.post<dynamic>(
         ApiEndpoints.profilePhoto,
         data: form,
-        options: Options(contentType: Headers.multipartFormDataContentType),
       );
       final url = bodyAsMap(res)['foto_url'];
       if (url is! String || url.isEmpty) throw const UnknownApiException();
