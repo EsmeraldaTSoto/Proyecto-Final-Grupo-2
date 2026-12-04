@@ -1,5 +1,6 @@
 import 'package:billify/core/router/app_shell.dart';
 import 'package:billify/core/session/session_notifier.dart';
+import 'package:billify/core/widgets/loading_view.dart';
 import 'package:billify/core/widgets/placeholder_screen.dart';
 import 'package:billify/features/auth/auth_providers.dart';
 import 'package:billify/features/auth/auth_routes.dart';
@@ -37,8 +38,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AppRoutes.splash,
-        builder: (_, _) =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        builder: (_, _) => const Scaffold(body: LoadingView()),
       ),
       ...authRoutes(),
       StatefulShellRoute.indexedStack(
