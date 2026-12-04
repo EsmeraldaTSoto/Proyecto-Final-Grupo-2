@@ -1,4 +1,5 @@
 import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/core/utils/validators.dart';
 import 'package:billify/features/clients/data/clients_repository.dart';
 import 'package:billify/features/clients/domain/client.dart';
 import 'package:flutter/material.dart';
@@ -100,9 +101,8 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   String? _validateRnc(String? value) {
@@ -111,30 +111,13 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
     return 'Escribe 9 dígitos (RNC) u 11 (cédula).';
   }
 
-  String? _validateName(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'El nombre es obligatorio.';
-    }
-    return null;
-  }
-
-  String? _validateEmail(String? value) {
-    final text = value?.trim() ?? '';
-    if (text.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
-      return null;
-    }
-    return 'Revisa el formato del correo.';
-  }
-
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.client == null ? 'Nuevo cliente' : 'Editar cliente',
-        ),
+        title: Text(widget.client == null ? 'Nuevo cliente' : 'Editar cliente'),
       ),
       body: SafeArea(
         child: Form(
@@ -164,7 +147,8 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                 _field(
                   controller: _name,
                   label: 'Nombre o razón social',
-                  validator: _validateName,
+                  validator: (value) =>
+                      Validators.notEmpty(value, 'El nombre es obligatorio.'),
                 ),
                 gap,
                 _field(controller: _tradeName, label: 'Nombre comercial'),
@@ -179,7 +163,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                   controller: _email,
                   label: 'Correo',
                   keyboardType: TextInputType.emailAddress,
-                  validator: _validateEmail,
+                  validator: (value) => Validators.email(value, optional: true),
                 ),
                 gap,
                 _field(controller: _address, label: 'Dirección'),
