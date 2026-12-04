@@ -40,8 +40,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final result = await ref
           .read(authRepositoryProvider)
           .login(email: _email.text.trim(), password: _password.text);
-      // Primero la bandera: así el router la ve cuando cambie la sesión.
-      ref
+      // Primero la bandera, ya guardada en el teléfono: si la app se cierra
+      // justo después de entrar, sigue obligando a cambiar la clave.
+      await ref
           .read(mustChangePasswordProvider.notifier)
           .set(value: result.mustChangePassword);
       await ref.read(sessionProvider.notifier).signIn(result.token);
