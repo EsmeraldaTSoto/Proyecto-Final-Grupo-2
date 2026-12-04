@@ -50,11 +50,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       await ref
           .read(authRepositoryProvider)
           .register(
-        email: _email.text.trim(),
-        firstName: _firstName.text.trim(),
-        lastName: _lastName.text.trim(),
-        password: _password.text,
-      );
+            email: _email.text.trim(),
+            firstName: _firstName.text.trim(),
+            lastName: _lastName.text.trim(),
+            password: _password.text,
+          );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Cuenta creada. Ahora inicia sesión.')),
@@ -65,7 +65,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-              () => _error = 'No se pudo crear la cuenta. Intenta de nuevo.',
+          () => _error = 'No se pudo crear la cuenta. Intenta de nuevo.',
         );
       }
     } finally {

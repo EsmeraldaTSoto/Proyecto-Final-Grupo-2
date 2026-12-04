@@ -114,7 +114,7 @@ class _RecoverPasswordScreenState extends ConsumerState<RecoverPasswordScreen> {
     return AuthFormLayout(
       title: 'Tu clave temporal',
       subtitle:
-      'Dura 1 hora y se puede usar una sola vez. Al entrar con ella te '
+          'Dura 1 hora y se puede usar una sola vez. Al entrar con ella te '
           'pediremos crear una clave nueva.',
       showBack: true,
       children: [
