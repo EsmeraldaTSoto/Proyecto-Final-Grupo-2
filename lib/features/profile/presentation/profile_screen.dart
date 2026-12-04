@@ -1,5 +1,7 @@
 // Esmeralda Soto 2024-1861
 import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/core/widgets/error_view.dart';
+import 'package:billify/core/widgets/loading_view.dart';
 import 'package:billify/features/auth/auth_providers.dart';
 import 'package:billify/features/auth/auth_routes.dart';
 import 'package:billify/features/auth/domain/auth_models.dart';
@@ -20,22 +22,30 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _picker = ImagePicker();
+
+  /// `true` mientras se sube o se borra la foto: bloquea los botones y
+  /// muestra el indicador de carga sobre el avatar.
   bool _busy = false;
+
+  /// Se actualiza al cambiar la foto para forzar que se vuelva a descargar.
   int _photoVersion = 0;
 
+  /// Muestra un mensaje corto abajo, solo si la pantalla sigue abierta.
   void _snack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Devuelve la URL de la foto con un parámetro `v` que cambia cada vez que
+  /// se sube una nueva, para que Flutter no muestre la anterior en caché.
   String? _photoUrl(String? url) {
     if (url == null) return null;
     if (_photoVersion == 0) return url;
-    // Evita que Flutter muestre la foto anterior guardada en caché.
     return '$url${url.contains('?') ? '&' : '?'}v=$_photoVersion';
   }
 
+  /// Pregunta si la foto viene de la cámara o de la galería y la sube.
   Future<void> _choosePhoto() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -57,10 +67,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
       ),
     );
+    // Si cerró el menú sin elegir, o salió de la pantalla, no se hace nada.
     if (source == null || !mounted) return;
     await _pickAndUpload(source);
   }
 
+  /// Toma la imagen de [source], la reduce y la sube al API.
   Future<void> _pickAndUpload(ImageSource source) async {
     setState(() => _busy = true);
     try {
@@ -69,9 +81,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         maxWidth: 1024,
         imageQuality: 85,
       );
+      // Canceló la selección: no hay nada que subir.
       if (picked == null) return;
       await ref.read(profileRepositoryProvider).uploadPhoto(picked.path);
       _photoVersion = DateTime.now().millisecondsSinceEpoch;
+      // Vuelve a pedir el usuario para que traiga la nueva `foto_url`.
       ref.invalidate(currentUserProvider);
       _snack('Foto actualizada.');
     } on ApiException catch (e) {
@@ -83,6 +97,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  /// Borra la foto en el servidor y refresca el perfil.
   Future<void> _deletePhoto() async {
     setState(() => _busy = true);
     try {
@@ -98,6 +113,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  /// Pide confirmación antes de quitar la foto.
   Future<void> _confirmDeletePhoto() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -120,6 +136,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     await _deletePhoto();
   }
 
+  /// Pide confirmación y cierra la sesión. El router lleva solo al login
+  /// cuando la sesión queda como no autenticada.
   Future<void> _confirmLogout() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -149,11 +167,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       appBar: AppBar(title: const Text('Mi perfil')),
       body: SafeArea(
         child: userAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => _ErrorView(
-            message: error is ApiException
-                ? error.message
-                : 'No se pudo cargar tu perfil.',
+          // Vistas compartidas del core.
+          loading: () => const LoadingView(),
+          error: (error, _) => ErrorView(
+            // `ApiException.from` convierte cualquier error en un mensaje
+            // claro para el usuario.
+            message: ApiException.from(error).message,
             onRetry: () => ref.invalidate(currentUserProvider),
           ),
           data: _buildContent,
@@ -162,12 +181,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  /// Contenido del perfil cuando el usuario ya cargó.
   Widget _buildContent(AppUser user) {
     final theme = Theme.of(context);
     final photo = _photoUrl(user.photoUrl);
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        // Avatar con el indicador de carga encima mientras se sube la foto.
         Center(
           child: Stack(
             alignment: Alignment.center,
@@ -184,6 +205,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ),
         const SizedBox(height: 12),
+        // Acciones de la foto: "Quitar" solo aparece si ya hay una.
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -228,30 +250,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           onTap: _busy ? null : _confirmLogout,
         ),
       ],
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
-          ],
-        ),
-      ),
     );
   }
 }
