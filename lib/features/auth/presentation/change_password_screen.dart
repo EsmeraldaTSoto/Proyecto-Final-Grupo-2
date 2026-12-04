@@ -50,7 +50,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             currentPassword: forced ? null : _currentPassword.text,
             newPassword: _newPassword.text,
           );
-      ref.read(mustChangePasswordProvider.notifier).set(value: false);
+      await ref.read(mustChangePasswordProvider.notifier).set(value: false);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Clave actualizada.')));

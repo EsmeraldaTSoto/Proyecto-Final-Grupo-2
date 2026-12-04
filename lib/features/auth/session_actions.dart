@@ -11,6 +11,6 @@ Future<void> signOutEverywhere(WidgetRef ref) async {
   } catch (_) {
     // El token local se borra igual.
   }
-  ref.read(mustChangePasswordProvider.notifier).set(value: false);
+  await ref.read(mustChangePasswordProvider.notifier).set(value: false);
   await ref.read(sessionProvider.notifier).signOut();
 }
