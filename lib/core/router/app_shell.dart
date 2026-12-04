@@ -1,0 +1,57 @@
+import 'package:billify/features/auth/auth_routes.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+/// Barra inferior de la app. Cada pestaña guarda su propia pila de pantallas.
+class AppShell extends StatelessWidget {
+  const AppShell({required this.shell, super.key});
+
+  final StatefulNavigationShell shell;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: shell,
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: shell.currentIndex,
+      // Tocar la pestaña activa vuelve a su primera pantalla.
+      onDestinationSelected: (i) =>
+          shell.goBranch(i, initialLocation: i == shell.currentIndex),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Inicio'),
+        NavigationDestination(
+          icon: Icon(Icons.add_box_outlined),
+          label: 'Emitir',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.receipt_long_outlined),
+          label: 'Facturas',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.people_outline),
+          label: 'Clientes',
+        ),
+        NavigationDestination(icon: Icon(Icons.menu), label: 'Más'),
+      ],
+    ),
+  );
+}
+
+/// Pestaña "Más": enlaces a los módulos que no tienen pestaña propia.
+/// Cada rol agrega aquí su entrada cuando su pantalla esté en `main`.
+class MoreScreen extends StatelessWidget {
+  const MoreScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Más')),
+    body: ListView(
+      children: [
+        ListTile(
+          leading: const Icon(Icons.person_outline),
+          title: const Text('Mi perfil'),
+          onTap: () => context.push(AuthRoutes.profile),
+        ),
+      ],
+    ),
+  );
+}

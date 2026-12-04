@@ -99,6 +99,24 @@ void main() {
       expect(h.unauthorizedCalls, 0);
     });
 
+    test('401 con token y codigo CLAVE_ACTUAL no cierra la sesión', () async {
+      final h = Harness(
+        token: 'tok123',
+        handler: (_) async => jsonResponse(
+          '{"ok":false,"error":"La clave actual no es correcta","codigo":"CLAVE_ACTUAL"}',
+          401,
+        ),
+      );
+
+      final error = await h.errorOfGet();
+
+      expect(error, isA<UnauthorizedException>());
+      expect((error as UnauthorizedException).sessionExpired, isFalse);
+      expect(error.message, 'La clave actual no es correcta');
+      expect(h.storage.token, 'tok123');
+      expect(h.unauthorizedCalls, 0);
+    });
+
     test(
       '429 produce RateLimitException con la espera de Retry-After',
       () async {
