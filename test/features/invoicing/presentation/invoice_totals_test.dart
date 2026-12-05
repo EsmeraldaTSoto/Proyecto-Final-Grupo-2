@@ -1,5 +1,5 @@
 import 'package:billify/features/invoicing/domain/invoice_draft.dart';
-import 'package:billify/features/invoicing/presentation/invoice_totals_calculator.dart';
+import 'package:billify/features/invoicing/domain/invoice_totals_calculator.dart';
 import 'package:billify/features/products/domain/product.dart';
 import 'package:flutter_test/flutter_test.dart';
 

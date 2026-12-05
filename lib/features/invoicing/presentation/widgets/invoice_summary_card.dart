@@ -1,5 +1,5 @@
 import 'package:billify/features/invoicing/domain/invoice_draft.dart';
-import 'package:billify/features/invoicing/presentation/invoice_totals_calculator.dart';
+import 'package:billify/features/invoicing/domain/invoice_totals_calculator.dart';
 import 'package:flutter/material.dart';
 
 /// Card de resumen financiero que desglosa Subtotal, Descuentos, ITBIS por tasa y Total general.
