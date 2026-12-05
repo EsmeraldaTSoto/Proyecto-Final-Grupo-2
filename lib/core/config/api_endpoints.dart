@@ -12,6 +12,8 @@ class ApiEndpoints {
   static const String logout = '/auth/logout';
   static const String me = '/auth/me';
   static const String profilePhoto = '/auth/me/foto';
+  static const String company = '/empresa';
+  static const String companyLogo = '/empresa/logo';
 
   // Clientes y productos (rol 3)
   static const String clients = '/clientes';
