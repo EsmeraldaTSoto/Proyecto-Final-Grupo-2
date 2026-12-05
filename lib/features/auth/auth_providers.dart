@@ -18,6 +18,7 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
 /// que se abre el perfil.
 final currentUserProvider = FutureProvider.autoDispose<AppUser>(
   (ref) => ref.watch(authRepositoryProvider).me(),
+  retry: (retryCount, error) => null,
 );
 
 /// `true` mientras el usuario entró con una clave temporal y debe cambiarla
