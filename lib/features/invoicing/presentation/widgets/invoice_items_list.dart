@@ -35,7 +35,7 @@ class InvoiceItemsList extends StatelessWidget {
             Icon(
               Icons.shopping_cart_outlined,
               size: 40,
-              color: theme.colorScheme.onSurfaceVariant.withOpacity(0.6),
+              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
             ),
             const SizedBox(height: 8),
             Text(
@@ -53,7 +53,7 @@ class InvoiceItemsList extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final item = items[index];
         final rate = InvoiceTotalsCalculator.getEffectiveItbisRate(item);

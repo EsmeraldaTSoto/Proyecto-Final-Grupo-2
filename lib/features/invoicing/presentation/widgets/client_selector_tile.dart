@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/core/widgets/error_view.dart';
 import 'package:billify/features/clients/data/clients_repository.dart';
 import 'package:billify/features/clients/domain/client.dart';
 import 'package:flutter/material.dart';
@@ -30,7 +34,7 @@ class ClientSelectorTile extends ConsumerWidget {
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
           color: isRequired && (!hasClient || !hasValidRnc)
-              ? theme.colorScheme.error.withOpacity(0.6)
+              ? theme.colorScheme.error.withValues(alpha: 0.6)
               : theme.colorScheme.outlineVariant,
           width: isRequired && (!hasClient || !hasValidRnc) ? 1.5 : 1,
         ),
@@ -134,36 +138,19 @@ class _ClientPickerModalState extends State<_ClientPickerModal> {
   List<Client> _clients = [];
   bool _isLoading = true;
   String? _errorMessage;
-
-  // Datos de prueba (fallback si el API falla o está vacía)
-  final List<Client> _mockClients = const [
-    Client(
-      id: '1',
-      name: 'Empresa Comercial SRL',
-      rnc: '130123456',
-      email: 'contacto@comercial.com.do',
-      phone: '8095551234',
-    ),
-    Client(
-      id: '2',
-      name: 'Juan Pérez Consumer',
-      rnc: '00112345678',
-      email: 'juan.perez@gmail.com',
-      phone: '8295554321',
-    ),
-    Client(
-      id: '3',
-      name: 'Distribuidora del Caribe CXA',
-      rnc: '101987654',
-      email: 'ventas@distribuidoracaribe.com',
-      phone: '8092223344',
-    ),
-  ];
+  Timer? _debounceTimer;
 
   @override
   void initState() {
     super.initState();
     _loadClients();
+  }
+
+  void _onSearchChanged(String query) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 350), () {
+      _loadClients(query);
+    });
   }
 
   Future<void> _loadClients([String query = '']) async {
@@ -176,36 +163,23 @@ class _ClientPickerModalState extends State<_ClientPickerModal> {
       final repository = widget.ref.read(clientsRepositoryProvider);
       final page = await repository.list(query: query);
 
-      if (page.clients.isNotEmpty) {
-        setState(() {
-          _clients = page.clients;
-          _isLoading = false;
-        });
-      } else {
-        // Fallback a clientes de prueba si la lista en la API está vacía
-        _applyMockFallback(query);
-      }
-    } catch (_) {
-      // Si la API falla, usamos datos de prueba para no bloquear el desarrollo de emisión
-      _applyMockFallback(query);
+      if (!mounted) return;
+      setState(() {
+        _clients = page.clients;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = ApiException.from(e).message;
+        _isLoading = false;
+      });
     }
-  }
-
-  void _applyMockFallback(String query) {
-    final filtered = query.isEmpty
-        ? _mockClients
-        : _mockClients.where((c) =>
-            c.name.toLowerCase().contains(query.toLowerCase()) ||
-            (c.rnc != null && c.rnc!.contains(query))).toList();
-
-    setState(() {
-      _clients = filtered;
-      _isLoading = false;
-    });
   }
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -254,6 +228,7 @@ class _ClientPickerModalState extends State<_ClientPickerModal> {
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
+                          _debounceTimer?.cancel();
                           _loadClients('');
                         },
                       )
@@ -262,56 +237,62 @@ class _ClientPickerModalState extends State<_ClientPickerModal> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              onChanged: (val) => _loadClients(val),
+              onChanged: _onSearchChanged,
             ),
             const SizedBox(height: 12),
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
-                  : _clients.isEmpty
-                      ? const Center(
-                          child: Text('No se encontraron clientes.'),
+                  : _errorMessage != null
+                      ? ErrorView(
+                          message: _errorMessage!,
+                          onRetry: () => _loadClients(_searchController.text),
                         )
-                      : ListView.separated(
-                          itemCount: _clients.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final client = _clients[index];
-                            final isValidRnc = client.hasValidRnc;
+                      : _clients.isEmpty
+                          ? const Center(
+                              child: Text('No se encontraron clientes.'),
+                            )
+                          : ListView.separated(
+                              itemCount: _clients.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final client = _clients[index];
+                                final isValidRnc = client.hasValidRnc;
 
-                            return ListTile(
-                              leading: CircleAvatar(
-                                child: Text(
-                                  client.name.isNotEmpty
-                                      ? client.name[0].toUpperCase()
-                                      : 'C',
-                                ),
-                              ),
-                              title: Text(
-                                client.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              subtitle: Text(
-                                client.rnc != null && client.rnc!.isNotEmpty
-                                    ? 'RNC: ${client.rnc}'
-                                    : 'Sin RNC registrado',
-                              ),
-                              trailing: isValidRnc
-                                  ? const Chip(
-                                      label: Text('RNC Válido'),
-                                      backgroundColor: Colors.green,
-                                      labelStyle: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                      ),
-                                    )
-                                  : null,
-                              onTap: () => Navigator.pop(context, client),
-                            );
-                          },
-                        ),
+                                return ListTile(
+                                  leading: CircleAvatar(
+                                    child: Text(
+                                      client.name.isNotEmpty
+                                          ? client.name[0].toUpperCase()
+                                          : 'C',
+                                    ),
+                                  ),
+                                  title: Text(
+                                    client.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    client.rnc != null && client.rnc!.isNotEmpty
+                                        ? 'RNC: ${client.rnc}'
+                                        : 'Sin RNC registrado',
+                                  ),
+                                  trailing: isValidRnc
+                                      ? const Chip(
+                                          label: Text('RNC Válido'),
+                                          backgroundColor: Colors.green,
+                                          labelStyle: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                          ),
+                                        )
+                                      : null,
+                                  onTap: () => Navigator.pop(context, client),
+                                );
+                              },
+                            ),
             ),
           ],
         ),
