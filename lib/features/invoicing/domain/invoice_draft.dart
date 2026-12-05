@@ -50,7 +50,8 @@ class InvoiceDraftItem {
   }
 
   // Monto de ITBIS calculado según `product.itbisRate` (18, 16 o 0).
-  double get itbisAmount => taxableAmount * (product.itbisRate / 100.0);
+  // Sin tasa no se suma nada, e InvoiceDraft impide emitir en ese caso.
+  double get itbisAmount => taxableAmount * ((product.itbisRate ?? 0) / 100.0);
 
   // Total de la línea con ITBIS incluido.
   double get total => taxableAmount + itbisAmount;
@@ -89,16 +90,13 @@ class InvoiceDraft {
   final double? longitude;
 
   // Subtotal sin ITBIS (después de descuentos por línea).
-  double get subtotal =>
-      items.fold(0, (sum, item) => sum + item.taxableAmount);
+  double get subtotal => items.fold(0, (sum, item) => sum + item.taxableAmount);
 
   // Total de descuentos aplicados en todas las líneas.
-  double get totalDiscount =>
-      items.fold(0, (sum, item) => sum + item.discount);
+  double get totalDiscount => items.fold(0, (sum, item) => sum + item.discount);
 
   // Total de ITBIS acumulado.
-  double get totalItbis =>
-      items.fold(0, (sum, item) => sum + item.itbisAmount);
+  double get totalItbis => items.fold(0, (sum, item) => sum + item.itbisAmount);
 
   // Monto total a facturar (subtotal + ITBIS).
   double get total => subtotal + totalItbis;
@@ -106,9 +104,13 @@ class InvoiceDraft {
   // Indica si tiene coordenadas GPS válidas para guardar en la factura.
   bool get hasLocation => latitude != null && longitude != null;
 
+  // Indica si algún producto no trae tasa de ITBIS desde el API.
+  bool get hasMissingItbis =>
+      items.any((item) => item.product.itbisRate == null);
+
   // Indica si la factura cumple los requisitos mínimos para emitirse.
   bool get isReadyToEmit {
-    if (items.isEmpty) return false;
+    if (items.isEmpty || hasMissingItbis) return false;
     if (type == InvoiceType.creditoFiscal) {
       return client != null && client!.hasValidRnc;
     }
