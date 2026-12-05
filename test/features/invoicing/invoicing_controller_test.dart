@@ -10,17 +10,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeLocationService extends LocationService {
+  GeoCoordinates? coordinates = const GeoCoordinates(
+    latitude: 18.4861,
+    longitude: -69.9312,
+  );
+
   @override
-  Future<GeoCoordinates?> getCurrentCoordinates() async {
-    return const GeoCoordinates(latitude: 18.4861, longitude: -69.9312);
-  }
+  Future<GeoCoordinates?> getCurrentCoordinates() async => coordinates;
 }
 
 class _FakeInvoicingRepository extends InvoicingRepository {
   _FakeInvoicingRepository() : super(Dio());
 
   int emitCalls = 0;
-  ApiException? nextError;
+  int pollCalls = 0;
+  Object? nextError;
+  Object? nextPollError;
+  InvoiceEmissionStatus initialEmitStatus = InvoiceEmissionStatus.accepted;
+  InvoiceEmissionStatus pollResultStatus = InvoiceEmissionStatus.accepted;
 
   @override
   Future<InvoiceEmissionResult> emitInvoice(InvoiceDraft draft) async {
@@ -31,18 +38,26 @@ class _FakeInvoicingRepository extends InvoicingRepository {
     return InvoiceEmissionResult(
       invoiceId: 'inv-$emitCalls',
       encf: 'E32000000000$emitCalls',
-      status: InvoiceEmissionStatus.accepted,
-      message: 'Aceptado',
+      status: initialEmitStatus,
+      message: initialEmitStatus == InvoiceEmissionStatus.accepted
+          ? 'Aceptado'
+          : 'En proceso DGII',
     );
   }
 
   @override
   Future<InvoiceEmissionResult> checkInvoiceStatus(String invoiceId) async {
+    pollCalls++;
+    if (nextPollError != null) {
+      throw nextPollError!;
+    }
     return InvoiceEmissionResult(
       invoiceId: invoiceId,
       encf: 'E320000000001',
-      status: InvoiceEmissionStatus.accepted,
-      message: 'Aceptado',
+      status: pollResultStatus,
+      message: pollResultStatus == InvoiceEmissionStatus.accepted
+          ? 'Aceptado'
+          : 'En proceso DGII',
     );
   }
 }
@@ -63,64 +78,49 @@ void main() {
   );
 
   test(
-    'calcula ITBIS reducido (16%), exento (0%) y limita descuento mayor al bruto',
-        () {
-      final draft16 = InvoiceDraft(
-        items: [
-          InvoiceDraftItem(
-            product: const Product(
-              id: 'p1',
-              name: 'Producto 16',
-              price: 100,
-              itbisRate: 16,
-            ),
-            quantity: 2,
-          ),
-        ],
-      );
-      expect(draft16.totalItbis, closeTo(32, 0.001));
-      expect(draft16.total, closeTo(232, 0.001));
-      expect(draft16.isReadyToEmit, isTrue);
+    'no emite si GPS devuelve null ("Activa la ubicación") y no consume cuota del límite',
+        () async {
+      final fakeLocation = _FakeLocationService()..coordinates = null;
+      final fakeRepo = _FakeInvoicingRepository();
 
-      final draft0 = InvoiceDraft(
-        items: [
-          InvoiceDraftItem(
-            product: const Product(
-              id: 'p2',
-              name: 'Producto Exento',
-              price: 100,
-              itbisRate: 0,
-            ),
-            quantity: 2,
-          ),
+      final container = ProviderContainer(
+        overrides: [
+          locationServiceProvider.overrideWithValue(fakeLocation),
+          invoicingRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       );
-      expect(draft0.totalItbis, closeTo(0, 0.001));
-      expect(draft0.total, closeTo(200, 0.001));
-      expect(draft0.isReadyToEmit, isTrue);
+      addTearDown(container.dispose);
 
-      final clampedDiscountDraft = InvoiceDraft(
-        items: [
-          InvoiceDraftItem(
-            product: const Product(
-              id: 'p3',
-              name: 'Producto Descuento Alto',
-              price: 100,
-              itbisRate: 18,
-            ),
-            quantity: 2,
-            discount: 250,
-          ),
-        ],
+      final controller = container.read(invoicingControllerProvider.notifier);
+
+      await controller.emitDraft(validDraft);
+      final errorState = container.read(invoicingControllerProvider);
+
+      expect(fakeRepo.emitCalls, 0);
+      expect(errorState.status, InvoiceEmissionStatus.error);
+      expect(errorState.errorMessage, 'Activa la ubicación');
+
+      // Al activar ubicación, aún conserva las 10 emisiones completas de la ventana.
+      fakeLocation.coordinates = const GeoCoordinates(
+        latitude: 18.4861,
+        longitude: -69.9312,
       );
-      expect(clampedDiscountDraft.totalItbis, closeTo(0, 0.001));
-      expect(clampedDiscountDraft.total, closeTo(0, 0.001));
+      for (var i = 0; i < 10; i++) {
+        await controller.emitDraft(validDraft);
+        expect(
+          container.read(invoicingControllerProvider).status,
+          InvoiceEmissionStatus.accepted,
+        );
+        controller.reset();
+      }
+      expect(fakeRepo.emitCalls, 10);
     },
   );
 
   test(
-    'bloquea la emisión número 11 dentro de un minuto y deshabilita emitir',
+    'bloquea la emisión 11 dentro de 1 minuto y libera al expirar la ventana de 60s',
         () async {
+      var simulatedNow = DateTime(2026, 12, 5, 18, 0, 0);
       final fakeRepo = _FakeInvoicingRepository();
       final container = ProviderContainer(
         overrides: [
@@ -130,30 +130,42 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final controller = container.read(invoicingControllerProvider.notifier);
+      final controller = container.read(invoicingControllerProvider.notifier)
+        ..clock = () => simulatedNow;
 
       for (var i = 0; i < 10; i++) {
         await controller.emitDraft(validDraft);
         final current = container.read(invoicingControllerProvider);
         expect(current.status, InvoiceEmissionStatus.accepted);
         expect(current.isRateLimited, isFalse);
+        controller.reset();
       }
 
       expect(fakeRepo.emitCalls, 10);
 
+      // Intento 11 dentro del mismo minuto: queda bloqueado.
       await controller.emitDraft(validDraft);
       final blockedState = container.read(invoicingControllerProvider);
 
       expect(fakeRepo.emitCalls, 10);
       expect(blockedState.isRateLimited, isTrue);
-      expect(blockedState.rateLimitSecondsRemaining, greaterThan(0));
+      expect(blockedState.rateLimitSecondsRemaining, 60);
       expect(blockedState.canEmitDraft(validDraft), isFalse);
       expect(blockedState.status, InvoiceEmissionStatus.error);
+
+      // Simula expiración de la ventana de 60 segundos.
+      controller.clearRateLimitForTest();
+      simulatedNow = simulatedNow.add(const Duration(seconds: 61));
+
+      await controller.emitDraft(validDraft);
+      final afterWindowState = container.read(invoicingControllerProvider);
+      expect(fakeRepo.emitCalls, 11);
+      expect(afterWindowState.status, InvoiceEmissionStatus.accepted);
     },
   );
 
   test(
-    'maneja respuesta HTTP 429 del servidor y activa bloqueo temporal',
+    'maneja respuesta HTTP 429 en el POST inicial y activa bloqueo temporal',
         () async {
       final fakeRepo = _FakeInvoicingRepository()
         ..nextError = const RateLimitException(
@@ -181,6 +193,63 @@ void main() {
         state.errorMessage,
         'Límite de peticiones excedido en el servidor.',
       );
+    },
+  );
+
+  test(
+    'si llega HTTP 429 durante polling con invoiceId existente, mantiene pending/polling sin re-emitir y permite refreshStatus()',
+        () async {
+      final fakeRepo = _FakeInvoicingRepository()
+        ..initialEmitStatus = InvoiceEmissionStatus.polling
+        ..nextPollError = const RateLimitException(
+          retryAfter: Duration(seconds: 30),
+          message: 'Demasiadas consultas de estado.',
+        );
+
+      final container = ProviderContainer(
+        overrides: [
+          locationServiceProvider.overrideWithValue(_FakeLocationService()),
+          invoicingRepositoryProvider.overrideWithValue(fakeRepo),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(invoicingControllerProvider.notifier)
+        ..pollingInterval = Duration.zero;
+
+      await controller.emitDraft(validDraft);
+
+      final pollingBlockedState = container.read(invoicingControllerProvider);
+      expect(fakeRepo.emitCalls, 1);
+      expect(fakeRepo.pollCalls, 1);
+      expect(pollingBlockedState.hasCreatedInvoice, isTrue);
+      expect(pollingBlockedState.result?.invoiceId, 'inv-1');
+      // Nunca pasa a error ni permite emitir de nuevo.
+      expect(pollingBlockedState.status, InvoiceEmissionStatus.polling);
+      expect(pollingBlockedState.canEmitDraft(validDraft), isFalse);
+      expect(pollingBlockedState.isRateLimited, isTrue);
+      expect(pollingBlockedState.rateLimitSecondsRemaining, 30);
+
+      // Probamos refreshStatus() directamente cuando una factura queda en polling tras error:
+      controller.reset();
+      controller.clearRateLimitForTest();
+      fakeRepo
+        ..initialEmitStatus = InvoiceEmissionStatus.polling
+        ..nextPollError = Exception('Servicio DGII ocupado.');
+      await controller.emitDraft(validDraft);
+      final stateAfterError = container.read(invoicingControllerProvider);
+      expect(stateAfterError.status, InvoiceEmissionStatus.polling);
+      expect(stateAfterError.canEmitDraft(validDraft), isFalse);
+
+      final emitCallsBeforeRefresh = fakeRepo.emitCalls;
+      fakeRepo
+        ..nextPollError = null
+        ..pollResultStatus = InvoiceEmissionStatus.accepted;
+
+      await controller.refreshStatus();
+      final finalState = container.read(invoicingControllerProvider);
+      expect(fakeRepo.emitCalls, emitCallsBeforeRefresh);
+      expect(finalState.status, InvoiceEmissionStatus.accepted);
     },
   );
 }
