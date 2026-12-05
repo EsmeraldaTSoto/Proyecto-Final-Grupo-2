@@ -1,4 +1,5 @@
 import 'package:billify/features/clients/domain/client.dart';
+import 'package:billify/features/invoicing/domain/invoice_totals_calculator.dart';
 import 'package:billify/features/products/domain/product.dart';
 
 // Tipos de comprobante fiscal electrónico (e-CF) soportados.
@@ -38,23 +39,21 @@ class InvoiceDraftItem {
   final double discount;
 
   // Precio unitario efectivo sin ITBIS.
-  double get unitPrice => unitPriceOverride ?? product.price;
+  double get unitPrice => InvoiceTotalsCalculator.calculateUnitPrice(this);
 
   // Monto bruto antes de descuento e impuestos.
-  double get grossAmount => unitPrice * quantity;
+  double get grossAmount => InvoiceTotalsCalculator.calculateGrossAmount(this);
 
   // Base imponible luego de aplicar el descuento de la línea.
-  double get taxableAmount {
-    final amount = grossAmount - discount;
-    return amount < 0 ? 0 : amount;
-  }
+  double get taxableAmount =>
+      InvoiceTotalsCalculator.calculateTaxableAmount(this);
 
   // Monto de ITBIS calculado según `product.itbisRate` (18, 16 o 0).
   // Sin tasa no se suma nada, e InvoiceDraft impide emitir en ese caso.
-  double get itbisAmount => taxableAmount * ((product.itbisRate ?? 0) / 100.0);
+  double get itbisAmount => InvoiceTotalsCalculator.calculateItbisAmount(this);
 
   // Total de la línea con ITBIS incluido.
-  double get total => taxableAmount + itbisAmount;
+  double get total => InvoiceTotalsCalculator.calculateLineTotal(this);
 
   InvoiceDraftItem copyWith({
     Product? product,
@@ -89,17 +88,24 @@ class InvoiceDraft {
   final double? latitude;
   final double? longitude;
 
+  // Resumen completo calculado por InvoiceTotalsCalculator.
+  InvoiceTotalsSummary get totalsSummary =>
+      InvoiceTotalsCalculator.calculate(items);
+
+  // Desglose de ITBIS agrupado por tasa (18, 16, 0).
+  Map<int, double> get itbisByRate => totalsSummary.itbisByRate;
+
   // Subtotal sin ITBIS (después de descuentos por línea).
-  double get subtotal => items.fold(0, (sum, item) => sum + item.taxableAmount);
+  double get subtotal => totalsSummary.subtotal;
 
   // Total de descuentos aplicados en todas las líneas.
-  double get totalDiscount => items.fold(0, (sum, item) => sum + item.discount);
+  double get totalDiscount => totalsSummary.totalDiscount;
 
   // Total de ITBIS acumulado.
-  double get totalItbis => items.fold(0, (sum, item) => sum + item.itbisAmount);
+  double get totalItbis => totalsSummary.totalItbis;
 
   // Monto total a facturar (subtotal + ITBIS).
-  double get total => subtotal + totalItbis;
+  double get total => totalsSummary.total;
 
   // Indica si tiene coordenadas GPS válidas para guardar en la factura.
   bool get hasLocation => latitude != null && longitude != null;
