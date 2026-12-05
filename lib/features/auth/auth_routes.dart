@@ -14,8 +14,8 @@ abstract final class AuthRoutes {
   static const String changePassword = '/cambiar-clave';
   static const String profile = '/perfil';
 
-  /// Pantalla a la que se va tras iniciar sesión. Cambiar por la ruta real
-  /// del inicio cuando el router la defina.
+  /// Pantalla a la que se va tras iniciar sesión: el Inicio. Coincide con
+  /// `AppRoutes.home` en `app_router.dart`, que toma este valor.
   static const String afterAuth = '/';
 
   /// Rutas accesibles sin sesión.

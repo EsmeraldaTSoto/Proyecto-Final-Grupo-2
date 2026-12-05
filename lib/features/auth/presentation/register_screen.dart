@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:billify/core/utils/validators.dart';
 
+/// Pantalla para crear una cuenta nueva.
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
 
@@ -24,6 +25,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   final _confirmPassword = TextEditingController();
   bool _loading = false;
+
+  /// Mensaje de error del API o de red que se muestra arriba del formulario.
   String? _error;
 
   @override
@@ -36,6 +39,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     super.dispose();
   }
 
+  /// Valida el formulario y crea la cuenta. Al terminar, lleva al login.
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -82,16 +86,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ErrorBanner(message: _error),
+              // El borde de los campos viene de `AppTheme`.
               TextFormField(
                 controller: _firstName,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 validator: (v) =>
                     Validators.notEmpty(v, 'El nombre es obligatorio.'),
-                decoration: const InputDecoration(
-                  labelText: 'Nombre',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Nombre'),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -100,10 +102,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 textInputAction: TextInputAction.next,
                 validator: (v) =>
                     Validators.notEmpty(v, 'El apellido es obligatorio.'),
-                decoration: const InputDecoration(
-                  labelText: 'Apellido',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Apellido'),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -111,10 +110,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 validator: Validators.email,
-                decoration: const InputDecoration(
-                  labelText: 'Correo',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Correo'),
               ),
               const SizedBox(height: 16),
               PasswordField(
@@ -128,6 +124,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 controller: _confirmPassword,
                 label: 'Confirmar clave',
                 textInputAction: TextInputAction.done,
+                // Compara con lo que se escribió en la clave de arriba.
                 validator: AuthValidators.confirm(() => _password.text),
                 onSubmitted: _submit,
               ),

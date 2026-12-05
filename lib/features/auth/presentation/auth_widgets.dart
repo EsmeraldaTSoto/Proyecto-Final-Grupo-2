@@ -1,7 +1,9 @@
 // Esmeralda Soto 2024-1861
 import 'package:flutter/material.dart';
 
-/// Contenedor común de las pantallas de cuenta.
+/// Contenedor común de las pantallas de cuenta: título, subtítulo opcional y
+/// contenido centrado con ancho máximo para que se vea bien en pantallas
+/// grandes.
 class AuthFormLayout extends StatelessWidget {
   const AuthFormLayout({
     super.key,
@@ -14,6 +16,8 @@ class AuthFormLayout extends StatelessWidget {
   final String title;
   final String? subtitle;
   final List<Widget> children;
+
+  /// Si es `true` muestra la barra superior con la flecha de regresar.
   final bool showBack;
 
   @override
@@ -53,6 +57,9 @@ class AuthFormLayout extends StatelessWidget {
 }
 
 /// Campo de clave con botón para mostrar u ocultar.
+///
+/// El borde del campo lo define `AppTheme` (`inputDecorationTheme`), por eso
+/// aquí no se repite.
 class PasswordField extends StatefulWidget {
   const PasswordField({
     super.key,
@@ -76,6 +83,7 @@ class PasswordField extends StatefulWidget {
 }
 
 class _PasswordFieldState extends State<PasswordField> {
+  /// `true` = la clave se ve como puntos.
   bool _hidden = true;
 
   @override
@@ -83,6 +91,7 @@ class _PasswordFieldState extends State<PasswordField> {
     return TextFormField(
       controller: widget.controller,
       obscureText: _hidden,
+      // Evita que el teclado sugiera o corrija la clave.
       enableSuggestions: false,
       autocorrect: false,
       textInputAction: widget.textInputAction,
@@ -93,7 +102,6 @@ class _PasswordFieldState extends State<PasswordField> {
           : (_) => widget.onSubmitted!(),
       decoration: InputDecoration(
         labelText: widget.label,
-        border: const OutlineInputBorder(),
         suffixIcon: IconButton(
           tooltip: _hidden ? 'Mostrar clave' : 'Ocultar clave',
           icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
@@ -104,7 +112,8 @@ class _PasswordFieldState extends State<PasswordField> {
   }
 }
 
-/// Mensaje de error del API o de red.
+/// Mensaje de error del API o de red. Usa los colores de error del tema, así
+/// funciona en modo claro y oscuro.
 class ErrorBanner extends StatelessWidget {
   const ErrorBanner({super.key, required this.message});
 
@@ -112,6 +121,7 @@ class ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Sin mensaje no ocupa espacio.
     if (message == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     return Padding(
@@ -139,7 +149,8 @@ class ErrorBanner extends StatelessWidget {
   }
 }
 
-/// Botón principal con indicador de carga.
+/// Botón principal con indicador de carga. Mientras [loading] es `true` queda
+/// deshabilitado para evitar enviar el formulario dos veces.
 class LoadingButton extends StatelessWidget {
   const LoadingButton({
     super.key,

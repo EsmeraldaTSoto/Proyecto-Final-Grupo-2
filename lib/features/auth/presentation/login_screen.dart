@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:billify/core/utils/validators.dart';
 
+/// Pantalla de inicio de sesión (correo y clave).
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -21,6 +22,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
+
+  /// Mensaje de error del API o de red que se muestra arriba del formulario.
   String? _error;
 
   @override
@@ -30,6 +33,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  /// Valida el formulario, inicia sesión y guarda el token.
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -45,8 +49,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref
           .read(mustChangePasswordProvider.notifier)
           .set(value: result.mustChangePassword);
+      // Al cambiar la sesión, el router redirige solo al inicio.
       await ref.read(sessionProvider.notifier).signIn(result.token);
       if (!mounted) return;
+      // Con clave temporal se va directo a crear una clave nueva.
       if (result.mustChangePassword) context.go(AuthRoutes.changePassword);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -68,21 +74,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Form(
           key: _formKey,
           autovalidateMode: AutovalidateMode.onUserInteraction,
+          // Permite que el teléfono ofrezca guardar y autocompletar la clave.
           child: AutofillGroup(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ErrorBanner(message: _error),
+                // El borde viene de `AppTheme`, no hace falta repetirlo.
                 TextFormField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
                   validator: Validators.email,
-                  decoration: const InputDecoration(
-                    labelText: 'Correo',
-                    border: OutlineInputBorder(),
-                  ),
+                  decoration: const InputDecoration(labelText: 'Correo'),
                 ),
                 const SizedBox(height: 16),
                 PasswordField(
@@ -105,6 +110,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
         const SizedBox(height: 8),
+        // Los enlaces se deshabilitan mientras se envía el formulario.
         TextButton(
           onPressed: _loading ? null : () => context.push(AuthRoutes.recover),
           child: const Text('¿Olvidaste tu clave?'),
