@@ -1,0 +1,291 @@
+import 'package:billify/features/clients/domain/client.dart';
+import 'package:billify/features/invoicing/domain/invoice_draft.dart';
+import 'package:billify/features/invoicing/domain/invoicing_controller.dart';
+import 'package:billify/features/invoicing/presentation/widgets/client_selector_tile.dart';
+import 'package:billify/features/invoicing/presentation/widgets/emission_status_dialog.dart';
+import 'package:billify/features/invoicing/presentation/widgets/invoice_items_list.dart';
+import 'package:billify/features/invoicing/presentation/widgets/invoice_summary_card.dart';
+import 'package:billify/features/invoicing/presentation/widgets/product_picker_dialog.dart';
+import 'package:billify/features/products/domain/product.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Pantalla principal del flujo de emisión de facturas electrónicas (Rol 4).
+class InvoicingScreen extends ConsumerStatefulWidget {
+  const InvoicingScreen({super.key});
+
+  @override
+  ConsumerState<InvoicingScreen> createState() => _InvoicingScreenState();
+}
+
+class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
+  InvoiceDraft _draft = const InvoiceDraft();
+  final _notesController = TextEditingController();
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  void _updateType(InvoiceType type) {
+    setState(() {
+      _draft = _draft.copyWith(
+        type: type,
+        clearClient: type == InvoiceType.consumo && _draft.client == null,
+      );
+    });
+  }
+
+  void _selectClient(Client client) {
+    setState(() {
+      _draft = _draft.copyWith(client: client);
+    });
+  }
+
+  void _clearClient() {
+    setState(() {
+      _draft = _draft.copyWith(clearClient: true);
+    });
+  }
+
+  void _addItem(Product product, double quantity, double discount) {
+    final existingIndex =
+        _draft.items.indexWhere((item) => item.product.id == product.id);
+    final updatedItems = List<InvoiceDraftItem>.from(_draft.items);
+
+    if (existingIndex >= 0) {
+      final existing = updatedItems[existingIndex];
+      updatedItems[existingIndex] = existing.copyWith(
+        quantity: existing.quantity + quantity,
+        discount: discount > 0 ? discount : existing.discount,
+      );
+    } else {
+      updatedItems.add(
+        InvoiceDraftItem(
+          product: product,
+          quantity: quantity,
+          discount: discount,
+        ),
+      );
+    }
+
+    setState(() {
+      _draft = _draft.copyWith(items: updatedItems);
+    });
+  }
+
+  void _removeItem(int index) {
+    final updated = List<InvoiceDraftItem>.from(_draft.items)..removeAt(index);
+    setState(() {
+      _draft = _draft.copyWith(items: updated);
+    });
+  }
+
+  void _updateQuantity(int index, double newQuantity) {
+    if (newQuantity <= 0) return;
+    final updatedItems = List<InvoiceDraftItem>.from(_draft.items);
+    updatedItems[index] = updatedItems[index].copyWith(quantity: newQuantity);
+    setState(() {
+      _draft = _draft.copyWith(items: updatedItems);
+    });
+  }
+
+  void _resetForm() {
+    setState(() {
+      _draft = const InvoiceDraft();
+      _notesController.clear();
+    });
+  }
+
+  void _emitInvoice() {
+    // Validaciones del formulario
+    if (_draft.items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Debe agregar al menos un producto a la factura.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_draft.type == InvoiceType.creditoFiscal &&
+        (_draft.client == null || !_draft.client!.hasValidRnc)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'La factura e-CF Tipo 31 (Crédito Fiscal) requiere un cliente con RNC/Cédula válido.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final finalDraft = _draft.copyWith(notes: _notesController.text.trim());
+
+    // Iniciar emisión en el controlador del Rol 5
+    ref.read(invoicingControllerProvider.notifier).emitDraft(finalDraft);
+
+    // Abrir diálogo de progreso y resultado
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => EmissionStatusDialog(onReset: _resetForm),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final emissionState = ref.watch(invoicingControllerProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Emitir Factura (e-CF)'),
+        actions: [
+          if (_draft.items.isNotEmpty || _draft.client != null)
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Limpiar Borrador',
+              onPressed: _resetForm,
+            ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 1. Selector de Tipo de e-CF (31 vs 32)
+            Text(
+              'Tipo de Comprobante Fiscal',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<InvoiceType>(
+              segments: const [
+                ButtonSegment(
+                  value: InvoiceType.consumo,
+                  label: Text('e-CF 32 (Consumo)'),
+                  icon: Icon(Icons.receipt_long),
+                ),
+                ButtonSegment(
+                  value: InvoiceType.creditoFiscal,
+                  label: Text('e-CF 31 (Crédito Fiscal)'),
+                  icon: Icon(Icons.business),
+                ),
+              ],
+              selected: {_draft.type},
+              onSelectionChanged: (set) => _updateType(set.first),
+            ),
+            const SizedBox(height: 16),
+
+            // 2. Cliente Selector
+            Text(
+              'Cliente Receptor',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ClientSelectorTile(
+              selectedClient: _draft.client,
+              isRequired: _draft.type == InvoiceType.creditoFiscal,
+              onClientSelected: _selectClient,
+              onClientCleared: _clearClient,
+            ),
+            const SizedBox(height: 16),
+
+            // 3. Selección y Lista de Productos
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Items de Factura (${_draft.items.length})',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: () async {
+                    final result = await showDialog<Map<String, dynamic>>(
+                      context: context,
+                      builder: (_) => const ProductPickerDialog(),
+                    );
+                    if (result != null) {
+                      _addItem(
+                        result['product'] as Product,
+                        result['quantity'] as double,
+                        result['discount'] as double,
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.add_shopping_cart, size: 18),
+                  label: const Text('Agregar Item'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            InvoiceItemsList(
+              items: _draft.items,
+              onRemoveItem: _removeItem,
+              onQuantityChanged: _updateQuantity,
+            ),
+            const SizedBox(height: 16),
+
+            // 4. Notas Adicionales
+            TextField(
+              controller: _notesController,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: 'Notas / Observaciones',
+                hintText: 'Comentarios adicionales para la DGII o el cliente...',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 5. Resumen Financiero e ITBIS
+            InvoiceSummaryCard(draft: _draft),
+            const SizedBox(height: 24),
+
+            // 6. Botón de Emisión
+            SizedBox(
+              height: 52,
+              child: ElevatedButton.icon(
+                onPressed:
+                    emissionState.isBusy || !_draft.isReadyToEmit ? null : _emitInvoice,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.colorScheme.primary,
+                  foregroundColor: theme.colorScheme.onPrimary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.send_rounded),
+                label: const Text(
+                  'EMITIR FACTURA ELECTRONICA',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
