@@ -3,6 +3,7 @@ import 'package:billify/features/news/news_routes.dart';
 import 'package:billify/features/products/products_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:billify/features/company/company_routes.dart';
 
 /// Barra inferior de la app. Cada pestaña guarda su propia pila de pantallas.
 class AppShell extends StatelessWidget {
@@ -62,6 +63,11 @@ class MoreScreen extends StatelessWidget {
           leading: const Icon(Icons.person_outline),
           title: const Text('Mi perfil'),
           onTap: () => context.push(AuthRoutes.profile),
+        ),
+        ListTile(
+          leading: const Icon(Icons.business_outlined),
+          title: const Text('Mi empresa'),
+          onTap: () => context.push(CompanyRoutes.company),
         ),
       ],
     ),

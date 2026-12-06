@@ -10,6 +10,7 @@ import 'package:billify/features/products/products_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:billify/features/company/company_routes.dart';
 
 abstract final class AppRoutes {
   static const String splash = '/cargando';
@@ -43,6 +44,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const Scaffold(body: LoadingView()),
       ),
       ...authRoutes(),
+      ...companyRoutes(),
       ...productRoutes(),
       ...newsRoutes(),
       StatefulShellRoute.indexedStack(

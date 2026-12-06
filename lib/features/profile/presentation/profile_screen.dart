@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:billify/features/company/company_routes.dart';
 
 /// Perfil: datos del usuario, foto (cámara o galería), cambiar clave y
 /// cerrar sesión.
@@ -243,6 +244,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           title: const Text('Cambiar clave'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push(AuthRoutes.changePassword),
+        ),
+        ListTile(
+          leading: const Icon(Icons.business_outlined),
+          title: const Text('Mi empresa'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(CompanyRoutes.company),
         ),
         ListTile(
           leading: const Icon(Icons.logout),
