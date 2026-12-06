@@ -26,6 +26,8 @@ class InvoicingEmissionState {
   bool get hasCreatedInvoice =>
       result != null && result!.invoiceId.trim().isNotEmpty;
 
+  bool get hasPendingInvoice => hasCreatedInvoice && !result!.isFinal;
+
   bool get isBusy =>
       status == InvoiceEmissionStatus.capturingLocation ||
           status == InvoiceEmissionStatus.sending ||
@@ -37,7 +39,7 @@ class InvoicingEmissionState {
       currentDraft.isReadyToEmit &&
           !isBusy &&
           !isRateLimited &&
-          !hasCreatedInvoice;
+          !hasPendingInvoice;
 
   InvoicingEmissionState copyWith({
     InvoiceEmissionStatus? status,
@@ -46,11 +48,12 @@ class InvoicingEmissionState {
     String? errorMessage,
     int? rateLimitSecondsRemaining,
     bool clearError = false,
+    bool clearResult = false,
   }) {
     return InvoicingEmissionState(
       status: status ?? this.status,
       draft: draft ?? this.draft,
-      result: result ?? this.result,
+      result: clearResult ? null : (result ?? this.result),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       rateLimitSecondsRemaining:
       rateLimitSecondsRemaining ?? this.rateLimitSecondsRemaining,
@@ -127,7 +130,7 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
       final nextRemaining = state.rateLimitSecondsRemaining - 1;
       if (nextRemaining <= 0) {
         timer.cancel();
-        final restoredStatus = state.hasCreatedInvoice
+        final restoredStatus = state.hasPendingInvoice
             ? InvoiceEmissionStatus.polling
             : InvoiceEmissionStatus.draft;
         state = state.copyWith(
@@ -143,7 +146,7 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
 
   // Flujo completo: valida límite 10/min -> captura GPS -> emite -> polling DGII.
   Future<void> emitDraft(InvoiceDraft draft) async {
-    if (!draft.isReadyToEmit || state.isBusy || state.hasCreatedInvoice) return;
+    if (!draft.isReadyToEmit || state.isBusy || state.hasPendingInvoice) return;
 
     final checkTime = clock();
     final waitSeconds = _secondsUntilNextSlot(checkTime);
@@ -159,6 +162,7 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
       status: InvoiceEmissionStatus.capturingLocation,
       draft: draft,
       clearError: true,
+      clearResult: true,
     );
 
     final coords = await ref

@@ -78,6 +78,35 @@ void main() {
   );
 
   test(
+    'permite emitir una segunda factura sin llamar reset() cuando la anterior ya quedó en estado final (accepted/rejected)',
+        () async {
+      final fakeRepo = _FakeInvoicingRepository();
+      final container = ProviderContainer(
+        overrides: [
+          locationServiceProvider.overrideWithValue(_FakeLocationService()),
+          invoicingRepositoryProvider.overrideWithValue(fakeRepo),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(invoicingControllerProvider.notifier);
+
+      await controller.emitDraft(validDraft);
+      final firstState = container.read(invoicingControllerProvider);
+      expect(firstState.status, InvoiceEmissionStatus.accepted);
+      expect(firstState.result?.invoiceId, 'inv-1');
+      expect(firstState.canEmitDraft(validDraft), isTrue);
+
+      // Emite de nuevo sin llamar reset() (como cuando el usuario cierra el diálogo con atrás).
+      await controller.emitDraft(validDraft);
+      final secondState = container.read(invoicingControllerProvider);
+      expect(fakeRepo.emitCalls, 2);
+      expect(secondState.status, InvoiceEmissionStatus.accepted);
+      expect(secondState.result?.invoiceId, 'inv-2');
+    },
+  );
+
+  test(
     'no emite si GPS devuelve null ("Activa la ubicación") y no consume cuota del límite',
         () async {
       final fakeLocation = _FakeLocationService()..coordinates = null;
@@ -111,7 +140,6 @@ void main() {
           container.read(invoicingControllerProvider).status,
           InvoiceEmissionStatus.accepted,
         );
-        controller.reset();
       }
       expect(fakeRepo.emitCalls, 10);
     },
@@ -138,7 +166,6 @@ void main() {
         final current = container.read(invoicingControllerProvider);
         expect(current.status, InvoiceEmissionStatus.accepted);
         expect(current.isRateLimited, isFalse);
-        controller.reset();
       }
 
       expect(fakeRepo.emitCalls, 10);
