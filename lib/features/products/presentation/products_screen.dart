@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/core/widgets/error_view.dart';
 import 'package:billify/core/widgets/loading_view.dart';
+import 'package:billify/core/widgets/offline_banner.dart';
 import 'package:billify/features/products/data/products_repository.dart';
 import 'package:billify/features/products/domain/product.dart';
 import 'package:billify/features/products/presentation/product_form_screen.dart';
@@ -20,7 +21,6 @@ enum _TypeFilter {
   final ProductType? type;
 }
 
-/// Lista de productos y servicios con búsqueda, filtro, paginación y borrado.
 class ProductsScreen extends ConsumerStatefulWidget {
   const ProductsScreen({super.key});
 
@@ -40,6 +40,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   String? _error;
   bool _loading = true;
   bool _loadingMore = false;
+
+  /// True cuando la lista viene de la caché local.
+  bool _offline = false;
 
   /// Sirve para descartar respuestas de una búsqueda anterior.
   int _requestId = 0;
@@ -74,6 +77,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         _products = result.products;
         _total = result.total;
         _page = 1;
+        _offline = result.fromCache;
         _loading = false;
       });
     } catch (error) {
@@ -99,6 +103,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         _products = [..._products, ...result.products];
         _total = result.total;
         _page = nextPage;
+        _offline = _offline || result.fromCache;
         _loadingMore = false;
       });
     } catch (error) {
@@ -227,6 +232,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               ),
             ),
             const SizedBox(height: 8),
+            if (_offline) const OfflineBanner(),
             Expanded(child: _buildContent()),
           ],
         ),
