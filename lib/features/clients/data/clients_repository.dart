@@ -1,5 +1,7 @@
 import 'package:billify/core/config/api_endpoints.dart';
 import 'package:billify/core/network/api_client.dart';
+import 'package:billify/core/storage/cached_fetch.dart';
+import 'package:billify/core/storage/json_cache.dart';
 import 'package:billify/features/clients/domain/client.dart';
 import 'package:billify/features/clients/domain/rnc_info.dart';
 import 'package:dio/dio.dart';
@@ -7,31 +9,46 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Una página de GET /clientes.
 class ClientsPage {
-  const ClientsPage({required this.clients, required this.total});
+  const ClientsPage({
+    required this.clients,
+    required this.total,
+    this.fromCache = false,
+  });
 
   final List<Client> clients;
   final int total;
+
+  final bool fromCache;
 }
 
-/// Llamadas al API del módulo de clientes. Los errores salen como
-/// DioException y las pantallas los traducen con ApiException.from.
+/// Los errores salen como DioException y las pantallas los traducen con
+/// ApiException.from.
 class ClientsRepository {
-  const ClientsRepository(this._dio);
+  const ClientsRepository(this._dio, [this._cache]);
 
   static const int pageSize = 20;
 
   final Dio _dio;
+  final JsonCache? _cache;
 
+  /// Sin internet devuelve la última página guardada con esta misma búsqueda.
   Future<ClientsPage> list({String query = '', int page = 1}) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      ApiEndpoints.clients,
-      queryParameters: {
-        if (query.isNotEmpty) 'q': query,
-        'pagina': page,
-        'por_pagina': pageSize,
+    final result = await fetchJsonCached(
+      cache: _cache,
+      key: 'clients?q=$query&pagina=$page',
+      fetch: () async {
+        final response = await _dio.get<Map<String, dynamic>>(
+          ApiEndpoints.clients,
+          queryParameters: {
+            if (query.isNotEmpty) 'q': query,
+            'pagina': page,
+            'por_pagina': pageSize,
+          },
+        );
+        return response.data!;
       },
     );
-    final data = response.data!;
+    final data = result.data;
 
     return ClientsPage(
       clients: [
@@ -39,6 +56,7 @@ class ClientsRepository {
           Client.fromJson(item as Map<String, dynamic>),
       ],
       total: int.tryParse('${data['total']}') ?? 0,
+      fromCache: result.fromCache,
     );
   }
 
@@ -69,5 +87,6 @@ class ClientsRepository {
 }
 
 final clientsRepositoryProvider = Provider<ClientsRepository>(
-  (ref) => ClientsRepository(ref.watch(dioProvider)),
+  (ref) =>
+      ClientsRepository(ref.watch(dioProvider), ref.watch(jsonCacheProvider)),
 );
