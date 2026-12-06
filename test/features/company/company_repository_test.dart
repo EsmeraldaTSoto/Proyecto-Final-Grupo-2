@@ -147,4 +147,27 @@ void main() {
     // No se llegó a llamar al API.
     expect(adapter.lastRequest, isNull);
   });
+
+  test(
+    'fetch tolera un valor que no es booleano en usa_logo_por_defecto',
+    () async {
+      final adapter = FakeAdapter(
+        (_) => jsonResponse({
+          'ok': true,
+          'empresa': {
+            'configurada': true,
+            'nombre': 'Repuestos Gómez SRL',
+            'logo_url': null,
+            'usa_logo_por_defecto': 1,
+          },
+        }, 200),
+      );
+
+      final company = await _repository(adapter).fetch();
+
+      // No lanza, y se deduce de que no hay logo propio.
+      expect(company.usesDefaultLogo, isTrue);
+      expect(company.hasOwnLogo, isFalse);
+    },
+  );
 }

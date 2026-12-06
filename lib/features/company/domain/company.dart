@@ -21,23 +21,25 @@ class Company {
   });
 
   /// Convierte el objeto `empresa` que devuelve el API.
-  factory Company.fromJson(Map<String, dynamic> json) => Company(
-    configured: json['configurada'] == true,
-    name: _text(json['nombre']),
-    tradeName: _text(json['nombre_comercial']),
-    address: _text(json['direccion']),
-    phone: _text(json['telefono']),
-    email: _text(json['correo']),
-    website: _text(json['sitio_web']),
-    printedRnc: _text(json['rnc_impreso']),
-    logoUrl: _nullableText(json['logo_url']),
-    // Si el API no lo manda, se asume que hay logo por defecto solo cuando
-    // no hay logo propio.
-    usesDefaultLogo:
-        json['usa_logo_por_defecto'] as bool? ??
-        _nullableText(json['logo_url']) == null,
-    defaultLogoUrl: _text(json['logo_por_defecto_url']),
-  );
+  factory Company.fromJson(Map<String, dynamic> json) {
+    final logoUrl = _nullableText(json['logo_url']);
+    // El API puede mandar otro tipo en lugar de un booleano; si no es
+    // `bool`, se deduce de si hay logo propio.
+    final byDefault = json['usa_logo_por_defecto'];
+    return Company(
+      configured: json['configurada'] == true || json['configurada'] == 1,
+      name: _text(json['nombre']),
+      tradeName: _text(json['nombre_comercial']),
+      address: _text(json['direccion']),
+      phone: _text(json['telefono']),
+      email: _text(json['correo']),
+      website: _text(json['sitio_web']),
+      printedRnc: _text(json['rnc_impreso']),
+      logoUrl: logoUrl,
+      usesDefaultLogo: byDefault is bool ? byDefault : logoUrl == null,
+      defaultLogoUrl: _text(json['logo_por_defecto_url']),
+    );
+  }
 
   /// `false` mientras el usuario no ha guardado los datos de su empresa.
   final bool configured;
