@@ -1,3 +1,4 @@
+import 'package:billify/core/storage/json_cache.dart';
 import 'package:billify/core/storage/token_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,13 +33,24 @@ class SessionNotifier extends Notifier<SessionStatus> {
         : SessionStatus.unauthenticated;
   }
 
+  /// Borra la caché para que otra cuenta no vea datos de la anterior.
+  Future<void> _clearCache() async {
+    try {
+      await ref.read(jsonCacheProvider).clear();
+    } catch (_) {
+      // Sin caché la app funciona igual, solo sin modo sin conexión.
+    }
+  }
+
   Future<void> signIn(String token) async {
+    await _clearCache();
     await _storage.write(token);
     state = SessionStatus.authenticated;
   }
 
   Future<void> signOut() async {
     await _storage.delete();
+    await _clearCache();
     state = SessionStatus.unauthenticated;
   }
 
@@ -46,6 +58,7 @@ class SessionNotifier extends Notifier<SessionStatus> {
   Future<void> handleSessionExpired() async {
     if (!ref.mounted) return;
     state = SessionStatus.unauthenticated;
+    await _clearCache();
   }
 }
 
