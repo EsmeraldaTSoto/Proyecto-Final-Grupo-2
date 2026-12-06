@@ -57,3 +57,6 @@ app.*.map.json
 
 # Sistema
 Thumbs.db
+
+# Grafo local de graphify (solo para uso personal)
+graphify-out/
