@@ -12,3 +12,7 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Salidas de compilación de Gradle y Kotlin
+/build/
+/.kotlin/
