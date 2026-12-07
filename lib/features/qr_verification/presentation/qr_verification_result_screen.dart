@@ -22,7 +22,9 @@ class QrVerificationResultScreen extends StatelessWidget {
     }
     if (opened || !context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('No se pudo abrir el enlace en el navegador.')),
+      const SnackBar(
+        content: Text('No se pudo abrir el enlace en el navegador.'),
+      ),
     );
   }
 
@@ -85,7 +87,7 @@ class QrVerificationResultScreen extends StatelessWidget {
           'El código corresponde a una factura electrónica registrada.';
       background = scheme.primaryContainer;
       foreground = scheme.onPrimaryContainer;
-    } else if (payload.isDgiiUrl) {
+    } else if (result.payload.isDgiiUrl) {
       icon = Icons.check_circle_outline;
       title = 'Enlace de validación DGII válido';
       subtitle =
