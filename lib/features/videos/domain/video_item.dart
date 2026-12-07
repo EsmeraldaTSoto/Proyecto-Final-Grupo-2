@@ -24,12 +24,16 @@ class VideoItem {
 
     final url = pickString(['url', 'video_url', 'enlace', 'youtube_url']);
     final rawThumb = pickString(['miniatura', 'imagen', 'thumbnail']);
-    final ytId = url.isEmpty ? null : YoutubePlayer.convertUrlToId(url);
+    final ytId = url.isEmpty
+        ? null
+        : YoutubePlayerController.convertUrlToId(url);
 
     // Si el API no envía miniatura y es un enlace de YouTube, usa la oficial.
     final resolvedThumb = rawThumb.isNotEmpty
         ? rawThumb
-        : (ytId != null ? 'https://img.youtube.com/vi/$ytId/hqdefault.jpg' : null);
+        : (ytId != null
+              ? 'https://img.youtube.com/vi/$ytId/hqdefault.jpg'
+              : null);
 
     return VideoItem(
       id: int.tryParse('${json['id']}') ?? 0,
@@ -52,6 +56,7 @@ class VideoItem {
   final String duration;
   final DateTime? publishedAt;
 
-  String? get youtubeId =>
-      videoUrl.isEmpty ? null : YoutubePlayer.convertUrlToId(videoUrl);
+  String? get youtubeId => videoUrl.isEmpty
+      ? null
+      : YoutubePlayerController.convertUrlToId(videoUrl);
 }

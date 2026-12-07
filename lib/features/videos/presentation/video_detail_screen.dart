@@ -22,16 +22,13 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     super.initState();
     final videoId = widget.video.youtubeId;
     if (videoId != null) {
-      _controller = YoutubePlayerController(
-        initialVideoId: videoId,
-        flags: const YoutubePlayerFlags(autoPlay: false),
-      );
+      _controller = YoutubePlayerController.fromVideoId(videoId: videoId);
     }
   }
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _controller?.close();
     super.dispose();
   }
 
@@ -66,10 +63,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (controller != null)
-                YoutubePlayer(
-                  controller: controller,
-                  showVideoProgressIndicator: true,
-                )
+                YoutubePlayer(controller: controller)
               else
                 _buildFallbackBanner(context),
               Padding(
@@ -83,9 +77,8 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
                       Text(
                         [
                           if (date != null)
-                            MaterialLocalizations.of(
-                              context,
-                            ).formatMediumDate(date),
+                            MaterialLocalizations.of(context)
+                                .formatMediumDate(date),
                           if (video.duration.isNotEmpty) video.duration,
                         ].join(' · '),
                         style: textTheme.bodySmall,
