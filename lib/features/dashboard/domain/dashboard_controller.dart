@@ -48,7 +48,7 @@ final dashboardStatsProvider = FutureProvider<DashboardStats>((ref) async {
       toDate = _formatDate(now);
       break;
     case DashboardRangeFilter.allTime:
-      fromDate = '2020-01-01';
+      fromDate = '2026-01-01';
       toDate = _formatDate(now);
       break;
   }

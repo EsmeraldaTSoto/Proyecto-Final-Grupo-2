@@ -707,7 +707,7 @@ class _StatusSummaryCard extends StatelessWidget {
                   color: Colors.green,
                 ),
                 _StatusChip(
-                  label: 'Con obs.',
+                  label: 'Con obs',
                   count: byStatus.acceptedWithObs,
                   color: Colors.teal,
                 ),
