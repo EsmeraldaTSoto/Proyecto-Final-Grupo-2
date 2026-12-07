@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/core/widgets/error_view.dart';
+import 'package:billify/core/widgets/offline_banner.dart';
 import 'package:billify/features/clients/data/clients_repository.dart';
 import 'package:billify/features/clients/domain/client.dart';
 import 'package:flutter/material.dart';
@@ -71,10 +72,7 @@ class ClientSelectorTile extends ConsumerWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
                 if (selectedClient!.email.isNotEmpty)
-                  Text(
-                    selectedClient!.email,
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  Text(selectedClient!.email, style: theme.textTheme.bodySmall),
               ] else ...[
                 Text(
                   isRequired
@@ -138,6 +136,7 @@ class _ClientPickerModalState extends State<_ClientPickerModal> {
   List<Client> _clients = [];
   bool _isLoading = true;
   String? _errorMessage;
+  bool _fromCache = false;
   Timer? _debounceTimer;
 
   @override
@@ -157,6 +156,7 @@ class _ClientPickerModalState extends State<_ClientPickerModal> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _fromCache = false;
     });
 
     try {
@@ -166,6 +166,7 @@ class _ClientPickerModalState extends State<_ClientPickerModal> {
       if (!mounted) return;
       setState(() {
         _clients = page.clients;
+        _fromCache = page.fromCache;
         _isLoading = false;
       });
     } catch (e) {
@@ -213,9 +214,8 @@ class _ClientPickerModalState extends State<_ClientPickerModal> {
             ),
             Text(
               'Seleccionar Cliente',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -240,59 +240,58 @@ class _ClientPickerModalState extends State<_ClientPickerModal> {
               onChanged: _onSearchChanged,
             ),
             const SizedBox(height: 12),
+            if (_fromCache && _errorMessage == null) ...[
+              const OfflineBanner(),
+              const SizedBox(height: 12),
+            ],
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : _errorMessage != null
-                      ? ErrorView(
-                          message: _errorMessage!,
-                          onRetry: () => _loadClients(_searchController.text),
-                        )
-                      : _clients.isEmpty
-                          ? const Center(
-                              child: Text('No se encontraron clientes.'),
-                            )
-                          : ListView.separated(
-                              itemCount: _clients.length,
-                              separatorBuilder: (_, _) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final client = _clients[index];
-                                final isValidRnc = client.hasValidRnc;
+                  ? ErrorView(
+                      message: _errorMessage!,
+                      onRetry: () => _loadClients(_searchController.text),
+                    )
+                  : _clients.isEmpty
+                  ? const Center(child: Text('No se encontraron clientes.'))
+                  : ListView.separated(
+                      itemCount: _clients.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final client = _clients[index];
+                        final isValidRnc = client.hasValidRnc;
 
-                                return ListTile(
-                                  leading: CircleAvatar(
-                                    child: Text(
-                                      client.name.isNotEmpty
-                                          ? client.name[0].toUpperCase()
-                                          : 'C',
-                                    ),
-                                  ),
-                                  title: Text(
-                                    client.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    client.rnc != null && client.rnc!.isNotEmpty
-                                        ? 'RNC: ${client.rnc}'
-                                        : 'Sin RNC registrado',
-                                  ),
-                                  trailing: isValidRnc
-                                      ? const Chip(
-                                          label: Text('RNC Válido'),
-                                          backgroundColor: Colors.green,
-                                          labelStyle: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                          ),
-                                        )
-                                      : null,
-                                  onTap: () => Navigator.pop(context, client),
-                                );
-                              },
+                        return ListTile(
+                          leading: CircleAvatar(
+                            child: Text(
+                              client.name.isNotEmpty
+                                  ? client.name[0].toUpperCase()
+                                  : 'C',
                             ),
+                          ),
+                          title: Text(
+                            client.name,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Text(
+                            client.rnc != null && client.rnc!.isNotEmpty
+                                ? 'RNC: ${client.rnc}'
+                                : 'Sin RNC registrado',
+                          ),
+                          trailing: isValidRnc
+                              ? const Chip(
+                                  label: Text('RNC Válido'),
+                                  backgroundColor: Colors.green,
+                                  labelStyle: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                  ),
+                                )
+                              : null,
+                          onTap: () => Navigator.pop(context, client),
+                        );
+                      },
+                    ),
             ),
           ],
         ),

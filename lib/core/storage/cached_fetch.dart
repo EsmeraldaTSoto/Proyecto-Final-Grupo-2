@@ -9,7 +9,8 @@ class CachedJson {
 }
 
 /// Solo la falta de conexión (o el tiempo agotado) devuelve lo último guardado
-/// en [cache]; cualquier otro error se propaga.
+/// en [cache]; cualquier otro error se propaga. Editar o eliminar no invalida
+/// la caché: sin conexión puede verse la versión anterior.
 Future<CachedJson> fetchJsonCached({
   required JsonCache? cache,
   required String key,

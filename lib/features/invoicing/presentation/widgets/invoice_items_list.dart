@@ -91,7 +91,9 @@ class InvoiceItemsList extends StatelessWidget {
                             runSpacing: 4,
                             children: [
                               Chip(
-                                label: Text(rate > 0 ? 'ITBIS $rate%' : 'Exento (0%)'),
+                                label: Text(
+                                  rate > 0 ? 'ITBIS $rate%' : 'Exento (0%)',
+                                ),
                                 padding: EdgeInsets.zero,
                                 labelStyle: TextStyle(
                                   fontSize: 10,
@@ -110,7 +112,10 @@ class InvoiceItemsList extends StatelessWidget {
                                     '-RD\$ ${item.discount.toStringAsFixed(2)}',
                                   ),
                                   padding: EdgeInsets.zero,
-                                  labelStyle: const TextStyle(fontSize: 10, color: Colors.white),
+                                  labelStyle: const TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.white,
+                                  ),
                                   visualDensity: VisualDensity.compact,
                                   backgroundColor: Colors.orange,
                                 ),
@@ -134,11 +139,15 @@ class InvoiceItemsList extends StatelessWidget {
                     Row(
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.remove_circle_outline, size: 20),
+                          icon: const Icon(
+                            Icons.remove_circle_outline,
+                            size: 20,
+                          ),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           onPressed: item.quantity > 1
-                              ? () => onQuantityChanged(index, item.quantity - 1)
+                              ? () =>
+                                    onQuantityChanged(index, item.quantity - 1)
                               : null,
                           tooltip: 'Reducir cantidad',
                         ),
@@ -155,7 +164,8 @@ class InvoiceItemsList extends StatelessWidget {
                           icon: const Icon(Icons.add_circle_outline, size: 20),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
-                          onPressed: () => onQuantityChanged(index, item.quantity + 1),
+                          onPressed: () =>
+                              onQuantityChanged(index, item.quantity + 1),
                           tooltip: 'Aumentar cantidad',
                         ),
                       ],
