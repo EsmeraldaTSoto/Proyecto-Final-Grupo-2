@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/core/widgets/error_view.dart';
 import 'package:billify/core/widgets/loading_view.dart';
+import 'package:billify/core/widgets/offline_banner.dart';
 import 'package:billify/features/clients/data/clients_repository.dart';
 import 'package:billify/features/clients/domain/client.dart';
 import 'package:billify/features/clients/presentation/client_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Lista de clientes con búsqueda, paginación y eliminación.
 class ClientsScreen extends ConsumerStatefulWidget {
   const ClientsScreen({super.key});
 
@@ -28,6 +28,9 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   String? _error;
   bool _loading = true;
   bool _loadingMore = false;
+
+  /// True cuando la lista viene de la caché local.
+  bool _offline = false;
 
   /// Sirve para descartar respuestas de una búsqueda anterior.
   int _requestId = 0;
@@ -62,6 +65,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
         _clients = result.clients;
         _total = result.total;
         _page = 1;
+        _offline = result.fromCache;
         _loading = false;
       });
     } catch (error) {
@@ -87,6 +91,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
         _clients = [..._clients, ...result.clients];
         _total = result.total;
         _page = nextPage;
+        _offline = _offline || result.fromCache;
         _loadingMore = false;
       });
     } catch (error) {
@@ -191,6 +196,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                 ),
               ),
             ),
+            if (_offline) const OfflineBanner(),
             Expanded(child: _buildContent()),
           ],
         ),
