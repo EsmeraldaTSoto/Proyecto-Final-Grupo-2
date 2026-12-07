@@ -1,5 +1,6 @@
 import 'package:billify/core/theme/theme_mode.dart';
 import 'package:billify/features/auth/auth_routes.dart';
+import 'package:billify/features/invoicing/invoicing_routes.dart';
 import 'package:billify/features/news/news_routes.dart';
 import 'package:billify/features/products/products_routes.dart';
 import 'package:flutter/material.dart';
@@ -23,10 +24,6 @@ class AppShell extends StatelessWidget {
           shell.goBranch(i, initialLocation: i == shell.currentIndex),
       destinations: const [
         NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Inicio'),
-        NavigationDestination(
-          icon: Icon(Icons.add_box_outlined),
-          label: 'Emitir',
-        ),
         NavigationDestination(
           icon: Icon(Icons.receipt_long_outlined),
           label: 'Facturas',
@@ -77,6 +74,11 @@ class MoreScreen extends ConsumerWidget {
             onSelectionChanged: (selection) =>
                 ref.read(themeModeProvider.notifier).setMode(selection.first),
           ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.add_box_outlined),
+          title: const Text('Emitir factura'),
+          onTap: () => context.push(InvoicingRoutes.emit),
         ),
         ListTile(
           leading: const Icon(Icons.inventory_2_outlined),
