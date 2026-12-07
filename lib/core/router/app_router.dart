@@ -5,6 +5,8 @@ import 'package:billify/core/widgets/placeholder_screen.dart';
 import 'package:billify/features/auth/auth_providers.dart';
 import 'package:billify/features/auth/auth_routes.dart';
 import 'package:billify/features/clients/presentation/clients_screen.dart';
+import 'package:billify/features/invoices/invoices_routes.dart';
+import 'package:billify/features/invoices/presentation/invoices_screen.dart';
 import 'package:billify/features/news/news_routes.dart';
 import 'package:billify/features/products/products_routes.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +49,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ...companyRoutes(),
       ...productRoutes(),
       ...newsRoutes(),
+      ...invoiceRoutes(),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
@@ -61,10 +64,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               owner: 'roles 4 y 5',
             ),
           ),
-          _branch(
-            AppRoutes.invoices,
-            const PlaceholderScreen(title: 'Mis facturas', owner: 'rol 6'),
-          ),
+          _branch(AppRoutes.invoices, const InvoicesScreen()),
           _branch(AppRoutes.clients, const ClientsScreen()),
           _branch(AppRoutes.more, const MoreScreen()),
         ],
