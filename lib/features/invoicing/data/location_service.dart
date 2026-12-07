@@ -11,8 +11,9 @@ class GeoCoordinates {
 class LocationService {
   const LocationService();
 
-  // Obtiene las coordenadas actuales si hay permiso y GPS activo.
-  // Si falla o niegan permiso devuelve null para no bloquear la factura.
+  // Obtiene las coordenadas actuales si hay permiso y ubicación activa.
+  // Usa precisión media (Wi-Fi + GPS) para fijar rápido en interiores y
+  // recurre a la última ubicación conocida si el GPS tarda en responder.
   Future<GeoCoordinates?> getCurrentCoordinates() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -28,17 +29,28 @@ class LocationService {
         return null;
       }
 
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 8),
-        ),
-      );
+      try {
+        final position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 12),
+          ),
+        );
 
-      return GeoCoordinates(
-        latitude: position.latitude,
-        longitude: position.longitude,
-      );
+        return GeoCoordinates(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        );
+      } catch (_) {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        if (lastKnown != null) {
+          return GeoCoordinates(
+            latitude: lastKnown.latitude,
+            longitude: lastKnown.longitude,
+          );
+        }
+        return null;
+      }
     } catch (_) {
       return null;
     }
