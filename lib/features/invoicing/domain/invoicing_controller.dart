@@ -28,6 +28,7 @@ class InvoicingEmissionState {
 
   bool get hasPendingInvoice => hasCreatedInvoice && !result!.isFinal;
 
+  // pending NO cuenta como ocupado: permite cerrar el diálogo y pulsar "Consultar de nuevo".
   bool get isBusy =>
       status == InvoiceEmissionStatus.capturingLocation ||
           status == InvoiceEmissionStatus.sending ||
@@ -69,6 +70,7 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
 
   final List<DateTime> _emissionTimestamps = [];
   Timer? _rateLimitTimer;
+  bool _isPolling = false;
 
   @visibleForTesting
   DateTime Function() clock = DateTime.now;
@@ -109,7 +111,7 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
     _rateLimitTimer?.cancel();
 
     final activeStatus = preservePendingInvoice
-        ? InvoiceEmissionStatus.polling
+        ? InvoiceEmissionStatus.pending
         : InvoiceEmissionStatus.error;
 
     state = state.copyWith(
@@ -131,7 +133,7 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
       if (nextRemaining <= 0) {
         timer.cancel();
         final restoredStatus = state.hasPendingInvoice
-            ? InvoiceEmissionStatus.polling
+            ? InvoiceEmissionStatus.pending
             : InvoiceEmissionStatus.draft;
         state = state.copyWith(
           status: restoredStatus,
@@ -146,7 +148,12 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
 
   // Flujo completo: valida límite 10/min -> captura GPS -> emite -> polling DGII.
   Future<void> emitDraft(InvoiceDraft draft) async {
-    if (!draft.isReadyToEmit || state.isBusy || state.hasPendingInvoice) return;
+    if (!draft.isReadyToEmit ||
+        state.isBusy ||
+        _isPolling ||
+        state.hasPendingInvoice) {
+      return;
+    }
 
     final checkTime = clock();
     final waitSeconds = _secondsUntilNextSlot(checkTime);
@@ -228,8 +235,11 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
     await _pollUntilFinal(currentResult);
   }
 
-  // Reanuda únicamente la consulta de estado de una factura ya creada.
+  // Reanuda únicamente la consulta de estado de una factura ya creada,
+  // protegido contra dos bucles simultáneos.
   Future<void> refreshStatus() async {
+    if (_isPolling || state.isBusy) return;
+
     final existingResult = state.result;
     if (existingResult == null || existingResult.invoiceId.trim().isEmpty) {
       return;
@@ -248,6 +258,9 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
       InvoiceEmissionResult initialResult, {
         bool immediateFirstCheck = false,
       }) async {
+    if (_isPolling) return;
+    _isPolling = true;
+
     final repository = ref.read(invoicingRepositoryProvider);
     var currentResult = initialResult;
 
@@ -262,17 +275,34 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
           currentResult.invoiceId,
         );
 
+        if (currentResult.isFinal) {
+          state = state.copyWith(
+            status: currentResult.status,
+            result: currentResult,
+            clearError: true,
+          );
+          return;
+        }
+
         state = state.copyWith(
-          status: currentResult.status,
+          status: InvoiceEmissionStatus.polling,
           result: currentResult,
           clearError: true,
         );
+      }
 
-        if (currentResult.isFinal) return;
+      // Tras 10 intentos sin estado final, pasa a pending (no ocupado).
+      if (ref.mounted) {
+        state = state.copyWith(
+          status: InvoiceEmissionStatus.pending,
+          result: currentResult,
+          errorMessage:
+          'La DGII aún está procesando el comprobante. Puedes volver a consultar el estado.',
+        );
       }
     } catch (error) {
       // Si ya existe invoiceId, nunca pasar a error ni permitir re-emitir:
-      // se mantiene pendiente en polling para reanudar solo la consulta.
+      // queda en pending (no ocupado) para cerrar el diálogo o reanudar solo la consulta.
       final apiError = ApiException.from(error);
       if (apiError is RateLimitException) {
         final retrySeconds = apiError.retryAfter?.inSeconds ?? 60;
@@ -285,10 +315,12 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
       }
 
       state = state.copyWith(
-        status: InvoiceEmissionStatus.polling,
+        status: InvoiceEmissionStatus.pending,
         result: currentResult,
         errorMessage: apiError.message,
       );
+    } finally {
+      _isPolling = false;
     }
   }
 
@@ -302,7 +334,14 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
   void clearRateLimitForTest() {
     _rateLimitTimer?.cancel();
     _emissionTimestamps.clear();
-    state = state.copyWith(rateLimitSecondsRemaining: 0, clearError: true);
+    final restoredStatus = state.hasPendingInvoice
+        ? InvoiceEmissionStatus.pending
+        : InvoiceEmissionStatus.draft;
+    state = state.copyWith(
+      status: restoredStatus,
+      rateLimitSecondsRemaining: 0,
+      clearError: true,
+    );
   }
 }
 
