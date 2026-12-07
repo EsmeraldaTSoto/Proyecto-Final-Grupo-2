@@ -26,6 +26,9 @@ class ApiEndpoints {
   static const String emitInvoice = '/facturas';
   static const String invoices = '/facturas';
 
+  // Dashboard y estadísticas (rol 5)
+  static const String statistics = '/estadisticas';
+
   // Comunidad (rol 7)
   static const String videos = '/videos';
   static const String forumPosts = '/foro/preguntas';

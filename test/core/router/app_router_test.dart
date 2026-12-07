@@ -4,15 +4,23 @@ import 'package:billify/core/storage/token_storage.dart';
 import 'package:billify/features/auth/auth_routes.dart';
 import 'package:billify/features/auth/data/must_change_password_storage.dart';
 import 'package:billify/features/auth/presentation/login_screen.dart';
+import 'package:billify/features/dashboard/domain/dashboard_controller.dart';
+import 'package:billify/features/dashboard/domain/dashboard_stats.dart';
+import 'package:billify/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:billify/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import '../../helpers/in_memory_must_change_password_storage.dart';
 import '../../helpers/in_memory_token_storage.dart';
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('es_DO');
+  });
+
   group('appRedirect', () {
     String? go(SessionStatus s, String loc, {bool mustChange = false}) =>
         appRedirect(session: s, mustChangePassword: mustChange, location: loc);
@@ -52,6 +60,9 @@ void main() {
           mustChangePasswordStorageProvider.overrideWithValue(
             InMemoryMustChangePasswordStorage(),
           ),
+          dashboardStatsProvider.overrideWith(
+                (ref) async => const DashboardStats(),
+          ),
         ],
         child: const BillifyApp(),
       ),
@@ -67,6 +78,6 @@ void main() {
   testWidgets('con token abre la barra inferior en Inicio', (tester) async {
     await pumpApp(tester, 'token');
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('En construcción (rol 5)'), findsOneWidget);
+    expect(find.byType(DashboardScreen), findsOneWidget);
   });
 }
