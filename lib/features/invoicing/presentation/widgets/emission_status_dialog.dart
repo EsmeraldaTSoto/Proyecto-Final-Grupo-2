@@ -75,7 +75,9 @@ class EmissionStatusDialog extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: Colors.green.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Column(
                     children: [
@@ -120,7 +122,11 @@ class EmissionStatusDialog extends ConsumerWidget {
                 CircleAvatar(
                   radius: 32,
                   backgroundColor: Colors.orange[700],
-                  child: const Icon(Icons.schedule, color: Colors.white, size: 36),
+                  child: const Icon(
+                    Icons.schedule,
+                    color: Colors.white,
+                    size: 36,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -137,7 +143,9 @@ class EmissionStatusDialog extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: Colors.orange.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: Colors.orange.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Column(
                     children: [
@@ -198,8 +206,8 @@ class EmissionStatusDialog extends ConsumerWidget {
                       onPressed: (state.isRateLimited || state.isBusy)
                           ? null
                           : () => ref
-                              .read(invoicingControllerProvider.notifier)
-                              .refreshStatus(),
+                                .read(invoicingControllerProvider.notifier)
+                                .refreshStatus(),
                       child: Text(
                         state.isRateLimited
                             ? 'Espere ${state.rateLimitSecondsRemaining}s'
@@ -216,7 +224,9 @@ class EmissionStatusDialog extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  isRejected ? 'Factura Rechazada por la DGII' : 'Error en la Emisión',
+                  isRejected
+                      ? 'Factura Rechazada por la DGII'
+                      : 'Error en la Emisión',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: Colors.red[800],
@@ -229,12 +239,12 @@ class EmissionStatusDialog extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: Colors.red.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: Colors.red.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Text(
-                    state.errorMessage ??
-                        state.result?.message ??
-                        'No se pudo completar la emisión de la factura electrónica.',
+                    state.errorMessage ?? state.result?.message ?? 'No se pudo completar la emisión de la factura electrónica.',
                     style: TextStyle(color: Colors.red[900]),
                     textAlign: TextAlign.center,
                   ),

@@ -2,10 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
 class GeoCoordinates {
-  const GeoCoordinates({
-    required this.latitude,
-    required this.longitude,
-  });
+  const GeoCoordinates({required this.latitude, required this.longitude});
 
   final double latitude;
   final double longitude;
@@ -49,5 +46,5 @@ class LocationService {
 }
 
 final locationServiceProvider = Provider<LocationService>(
-      (ref) => const LocationService(),
+  (ref) => const LocationService(),
 );

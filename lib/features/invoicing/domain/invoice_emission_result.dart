@@ -11,8 +11,9 @@ class InvoiceEmissionResult {
   });
 
   factory InvoiceEmissionResult.fromJson(Map<String, dynamic> json) {
-    final rawStatus =
-    (json['estado_dgii'] ?? json['estado'] ?? '').toString().toLowerCase();
+    final rawStatus = (json['estado_dgii'] ?? json['estado'] ?? '')
+        .toString()
+        .toLowerCase();
 
     return InvoiceEmissionResult(
       invoiceId: (json['id'] ?? json['factura_id'] ?? '').toString(),
@@ -33,8 +34,8 @@ class InvoiceEmissionResult {
 
   bool get isFinal =>
       status == InvoiceEmissionStatus.accepted ||
-          status == InvoiceEmissionStatus.rejected ||
-          status == InvoiceEmissionStatus.error;
+      status == InvoiceEmissionStatus.rejected ||
+      status == InvoiceEmissionStatus.error;
 
   static InvoiceEmissionStatus _mapStatus(String raw) {
     if (raw.contains('aceptad') || raw == 'accepted' || raw == 'aprobada') {

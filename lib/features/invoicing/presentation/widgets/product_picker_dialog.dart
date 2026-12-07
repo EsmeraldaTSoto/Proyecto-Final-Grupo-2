@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/core/widgets/error_view.dart';
+import 'package:billify/core/widgets/offline_banner.dart';
 import 'package:billify/features/products/data/products_repository.dart';
 import 'package:billify/features/products/domain/product.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
   Product? _selectedProduct;
   bool _isLoading = true;
   String? _errorMessage;
+  bool _fromCache = false;
   String? _validationError;
   Timer? _debounceTimer;
 
@@ -45,6 +47,7 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _fromCache = false;
     });
 
     try {
@@ -54,6 +57,7 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
       if (!mounted) return;
       setState(() {
         _products = page.products;
+        _fromCache = page.fromCache;
         _isLoading = false;
       });
     } catch (e) {
@@ -81,10 +85,8 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
       _validationError = null;
     });
 
-    final rawQuantity =
-        _quantityController.text.trim().replaceAll(',', '.');
-    final rawDiscount =
-        _discountController.text.trim().replaceAll(',', '.');
+    final rawQuantity = _quantityController.text.trim().replaceAll(',', '.');
+    final rawDiscount = _discountController.text.trim().replaceAll(',', '.');
 
     final quantity = double.tryParse(rawQuantity);
     final discount = double.tryParse(rawDiscount);
@@ -165,6 +167,10 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
                 onChanged: _onSearchChanged,
               ),
               const SizedBox(height: 12),
+              if (_fromCache && _errorMessage == null) ...[
+                const OfflineBanner(),
+                const SizedBox(height: 12),
+              ],
 
               // Lista de Selección de Producto
               SizedBox(
@@ -172,68 +178,65 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : _errorMessage != null
-                        ? ErrorView(
-                            message: _errorMessage!,
-                            onRetry: () =>
-                                _loadProducts(_searchController.text),
-                          )
-                        : _products.isEmpty
-                            ? const Center(
-                                child: Text('No hay productos disponibles.'),
-                              )
-                            : ListView.builder(
-                                itemCount: _products.length,
-                                itemBuilder: (context, index) {
-                                  final product = _products[index];
-                                  final isSelected =
-                                      _selectedProduct?.id == product.id;
-                                  final hasItbisRate = product.itbisRate != null;
+                    ? ErrorView(
+                        message: _errorMessage!,
+                        onRetry: () => _loadProducts(_searchController.text),
+                      )
+                    : _products.isEmpty
+                    ? const Center(child: Text('No hay productos disponibles.'))
+                    : ListView.builder(
+                        itemCount: _products.length,
+                        itemBuilder: (context, index) {
+                          final product = _products[index];
+                          final isSelected = _selectedProduct?.id == product.id;
+                          final hasItbisRate = product.itbisRate != null;
 
-                                  return ListTile(
-                                    enabled: hasItbisRate,
-                                    selected: isSelected,
-                                    selectedTileColor: theme
-                                        .colorScheme.primaryContainer
-                                        .withValues(alpha: 0.5),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    title: Text(
-                                      product.name,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: hasItbisRate
-                                            ? null
-                                            : theme.disabledColor,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      hasItbisRate
-                                          ? 'Precio: RD\$ ${product.price.toStringAsFixed(2)} | ITBIS: ${product.itbisRate}%'
-                                          : 'Sin tasa de ITBIS',
-                                      style: TextStyle(
-                                        color: hasItbisRate
-                                            ? null
-                                            : theme.disabledColor,
-                                      ),
-                                    ),
-                                    trailing: isSelected
-                                        ? Icon(
-                                            Icons.check_circle,
-                                            color: theme.colorScheme.primary,
-                                          )
-                                        : null,
-                                    onTap: hasItbisRate
-                                        ? () {
-                                            setState(() {
-                                              _selectedProduct = product;
-                                              _validationError = null;
-                                            });
-                                          }
-                                        : null,
-                                  );
-                                },
+                          return ListTile(
+                            enabled: hasItbisRate,
+                            selected: isSelected,
+                            selectedTileColor: theme
+                                .colorScheme
+                                .primaryContainer
+                                .withValues(alpha: 0.5),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            title: Text(
+                              product.name,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: hasItbisRate
+                                    ? null
+                                    : theme.disabledColor,
                               ),
+                            ),
+                            subtitle: Text(
+                              hasItbisRate
+                                  ? 'Precio: RD\$ ${product.price.toStringAsFixed(2)} | ITBIS: ${product.itbisRate}%'
+                                  : 'Sin tasa de ITBIS',
+                              style: TextStyle(
+                                color: hasItbisRate
+                                    ? null
+                                    : theme.disabledColor,
+                              ),
+                            ),
+                            trailing: isSelected
+                                ? Icon(
+                                    Icons.check_circle,
+                                    color: theme.colorScheme.primary,
+                                  )
+                                : null,
+                            onTap: hasItbisRate
+                                ? () {
+                                    setState(() {
+                                      _selectedProduct = product;
+                                      _validationError = null;
+                                    });
+                                  }
+                                : null,
+                          );
+                        },
+                      ),
               ),
               const SizedBox(height: 16),
 
@@ -288,7 +291,9 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
                   decoration: BoxDecoration(
                     color: Colors.red.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: Colors.red.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Text(
                     _validationError!,
@@ -308,8 +313,9 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
-                    onPressed:
-                        _selectedProduct != null ? _confirmSelection : null,
+                    onPressed: _selectedProduct != null
+                        ? _confirmSelection
+                        : null,
                     child: const Text('Agregar Item'),
                   ),
                 ],
