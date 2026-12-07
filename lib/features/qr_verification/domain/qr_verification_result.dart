@@ -32,7 +32,6 @@ class QrPayloadInfo {
         return null;
       }
 
-      // Extrae ID si viene en la ruta (ej. /facturas/123) o por query param.
       String? idFromPath;
       if (uri.pathSegments.length >= 2 &&
           uri.pathSegments[uri.pathSegments.length - 2] == 'facturas') {
@@ -54,7 +53,6 @@ class QrPayloadInfo {
       );
     }
 
-    // Si es un e-NCF directo (ej. E310000000001) o un ID numérico.
     final upper = raw.toUpperCase();
     final isEncf = RegExp(r'^E\d{12}$').hasMatch(upper);
     final isNumericId = RegExp(r'^\d+$').hasMatch(raw);
@@ -76,9 +74,14 @@ class QrPayloadInfo {
   final String? issueDate;
   final String? verificationUrl;
 
+  /// Verifica estrictamente que el host pertenezca a DGII o al dominio del API.
   bool get isDgiiUrl {
-    final url = verificationUrl?.toLowerCase() ?? '';
-    return url.contains('dgii.gov.do') || url.contains('factura.ia3x.com');
+    final uri = Uri.tryParse(verificationUrl ?? '');
+    if (uri == null || !uri.hasScheme) return false;
+    final host = uri.host.toLowerCase();
+    return host == 'dgii.gov.do' ||
+        host.endsWith('.dgii.gov.do') ||
+        host == 'factura.ia3x.com';
   }
 
   String get lookupTerm => encf ?? invoiceId ?? raw;
@@ -155,6 +158,9 @@ class QrVerificationResult {
   final VerifiedInvoice? invoice;
 
   bool get foundInSystem => invoice != null;
-  bool get isValid => foundInSystem || payload.isDgiiUrl;
+
+  /// Solo se considera verificada si existe coincidencia exacta en el sistema.
+  bool get isValid => foundInSystem;
+
   String? get externalUrl => invoice?.dgiiUrl ?? payload.verificationUrl;
 }

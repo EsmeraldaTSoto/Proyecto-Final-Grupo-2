@@ -21,7 +21,7 @@ class QrVerificationRepository {
       invoice = await _fetchById(id);
     }
 
-    // 2. Si no se encontró por ID, busca por e-NCF o término en el listado.
+    // 2. Si no se encontró por ID, busca coincidencia exacta por e-NCF o ID.
     if (invoice == null && payload.lookupTerm.isNotEmpty) {
       invoice = await _searchInvoice(payload.lookupTerm);
     }
@@ -75,9 +75,6 @@ class QrVerificationRepository {
             candidate.id == term) {
           return candidate;
         }
-      }
-      if (items.isNotEmpty && items.first is Map<String, dynamic>) {
-        return VerifiedInvoice.fromJson(items.first as Map<String, dynamic>);
       }
       return null;
     } on DioException catch (error) {

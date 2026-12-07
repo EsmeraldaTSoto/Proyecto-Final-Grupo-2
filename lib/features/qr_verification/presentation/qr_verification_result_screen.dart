@@ -88,12 +88,12 @@ class QrVerificationResultScreen extends StatelessWidget {
       background = scheme.primaryContainer;
       foreground = scheme.onPrimaryContainer;
     } else if (result.payload.isDgiiUrl) {
-      icon = Icons.check_circle_outline;
-      title = 'Enlace de validación DGII válido';
+      icon = Icons.info_outline;
+      title = 'Enlace externo de la DGII detectado';
       subtitle =
-          'El QR contiene parámetros oficiales de comprobante fiscal electrónico.';
-      background = scheme.secondaryContainer;
-      foreground = scheme.onSecondaryContainer;
+          'El comprobante no está registrado en esta cuenta. Ábrelo en el portal oficial para validar su estado ante la DGII.';
+      background = scheme.tertiaryContainer;
+      foreground = scheme.onTertiaryContainer;
     } else {
       icon = Icons.warning_amber_rounded;
       title = 'Comprobante no encontrado';
@@ -132,7 +132,7 @@ class QrVerificationResultScreen extends StatelessWidget {
       ),
     );
   }
-
+  
   Widget _buildInvoiceSection(BuildContext context, VerifiedInvoice invoice) {
     final textTheme = Theme.of(context).textTheme;
     final date = invoice.issuedAt;
