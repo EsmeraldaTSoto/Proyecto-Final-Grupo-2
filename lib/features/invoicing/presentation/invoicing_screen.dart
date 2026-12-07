@@ -50,8 +50,9 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
   }
 
   void _addItem(Product product, double quantity, double discount) {
-    final existingIndex =
-        _draft.items.indexWhere((item) => item.product.id == product.id);
+    final existingIndex = _draft.items.indexWhere(
+      (item) => item.product.id == product.id,
+    );
     final updatedItems = List<InvoiceDraftItem>.from(_draft.items);
 
     if (existingIndex >= 0) {
@@ -98,6 +99,14 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
     });
   }
 
+  void _openEmissionStatusDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => EmissionStatusDialog(onReset: _resetForm),
+    );
+  }
+
   void _emitInvoice() {
     // Validaciones del formulario
     if (_draft.items.isEmpty) {
@@ -129,11 +138,7 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
     ref.read(invoicingControllerProvider.notifier).emitDraft(finalDraft);
 
     // Abrir diálogo de progreso y resultado
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => EmissionStatusDialog(onReset: _resetForm),
-    );
+    _openEmissionStatusDialog();
   }
 
   @override
@@ -215,11 +220,11 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
                 ),
                 FilledButton.icon(
                   onPressed: () async {
-                    final result = await showDialog<Map<String, dynamic>>(
+                    final result = await showDialog(
                       context: context,
                       builder: (_) => const ProductPickerDialog(),
                     );
-                    if (result != null) {
+                    if (result is Map<String, dynamic>) {
                       _addItem(
                         result['product'] as Product,
                         result['quantity'] as double,
@@ -247,7 +252,8 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
               maxLines: 2,
               decoration: InputDecoration(
                 labelText: 'Notas / Observaciones',
-                hintText: 'Comentarios adicionales para la DGII o el cliente...',
+                hintText:
+                    'Comentarios adicionales para la DGII o el cliente...',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -259,12 +265,62 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
             InvoiceSummaryCard(draft: _draft),
             const SizedBox(height: 24),
 
+            // Aviso de Límite de Emisiones (Rate Limit)
+            if (emissionState.isRateLimited) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.orange.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.timer_outlined, color: Colors.orange),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Límite de emisiones alcanzado. Espera ${emissionState.rateLimitSecondsRemaining} s para volver a emitir.',
+                        style: const TextStyle(
+                          color: Colors.orange,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // Botón para retomar diálogo cuando hay factura pendiente en DGII
+            if (emissionState.hasPendingInvoice) ...[
+              SizedBox(
+                height: 48,
+                child: OutlinedButton.icon(
+                  onPressed: _openEmissionStatusDialog,
+                  style: OutlinedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.schedule),
+                  label: const Text('Ver estado de la factura'),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
             // 6. Botón de Emisión
             SizedBox(
               height: 52,
               child: ElevatedButton.icon(
-                onPressed:
-                    emissionState.isBusy || !_draft.isReadyToEmit ? null : _emitInvoice,
+                onPressed: emissionState.canEmitDraft(_draft)
+                    ? _emitInvoice
+                    : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: theme.colorScheme.primary,
                   foregroundColor: theme.colorScheme.onPrimary,
@@ -273,9 +329,11 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
                   ),
                 ),
                 icon: const Icon(Icons.send_rounded),
-                label: const Text(
-                  'EMITIR FACTURA ELECTRONICA',
-                  style: TextStyle(
+                label: Text(
+                  emissionState.isRateLimited
+                      ? 'ESPERE ${emissionState.rateLimitSecondsRemaining}s'
+                      : 'EMITIR FACTURA ELECTRONICA',
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.5,
