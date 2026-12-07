@@ -259,12 +259,43 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
             InvoiceSummaryCard(draft: _draft),
             const SizedBox(height: 24),
 
+            // Aviso de Límite de Emisiones (Rate Limit)
+            if (emissionState.isRateLimited) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.orange.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.timer_outlined, color: Colors.orange),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Límite de emisiones alcanzado. Espera ${emissionState.rateLimitSecondsRemaining} s para volver a emitir.',
+                        style: const TextStyle(
+                          color: Colors.orange,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
             // 6. Botón de Emisión
             SizedBox(
               height: 52,
               child: ElevatedButton.icon(
                 onPressed:
-                    emissionState.isBusy || !_draft.isReadyToEmit ? null : _emitInvoice,
+                    emissionState.canEmitDraft(_draft) ? _emitInvoice : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: theme.colorScheme.primary,
                   foregroundColor: theme.colorScheme.onPrimary,
@@ -273,9 +304,11 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
                   ),
                 ),
                 icon: const Icon(Icons.send_rounded),
-                label: const Text(
-                  'EMITIR FACTURA ELECTRONICA',
-                  style: TextStyle(
+                label: Text(
+                  emissionState.isRateLimited
+                      ? 'ESPERE ${emissionState.rateLimitSecondsRemaining}s'
+                      : 'EMITIR FACTURA ELECTRONICA',
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.5,
