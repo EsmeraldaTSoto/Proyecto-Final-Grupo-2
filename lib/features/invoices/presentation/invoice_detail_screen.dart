@@ -26,7 +26,7 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
   Invoice? _invoice;
   String? _error;
 
-  /// Mientras se crea el link del PDF (para no tocar dos veces).
+  /// Mientras se pide el link del PDF (para no tocar dos veces).
   bool _busy = false;
 
   @override
@@ -62,6 +62,28 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
     }
   }
 
+  /// Pide el link y abre la hoja de compartir. El indicador de carga se
+  /// apaga antes de mostrar la hoja, no cuando se cierra.
+  Future<void> _share() async {
+    final invoice = _invoice;
+    if (invoice == null || _busy) return;
+    setState(() => _busy = true);
+    InvoiceShareLink? link;
+    try {
+      link = await ref.read(invoiceLinkCacheProvider).linkFor(invoice.id);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiException.from(error).message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (link == null || !mounted) return;
+    await showShareSheet(context, invoice, link);
+  }
+
   @override
   Widget build(BuildContext context) {
     final canAct = _invoice != null && !_busy;
@@ -77,7 +99,7 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
           IconButton(
             tooltip: 'Compartir',
             icon: const Icon(Icons.share_outlined),
-            onPressed: canAct ? () => _run(shareInvoice) : null,
+            onPressed: canAct ? _share : null,
           ),
         ],
         bottom: _busy
@@ -124,7 +146,7 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: _busy ? null : () => _run(shareInvoice),
+                  onPressed: _busy ? null : _share,
                   icon: const Icon(Icons.share_outlined),
                   label: const Text('Compartir'),
                 ),
