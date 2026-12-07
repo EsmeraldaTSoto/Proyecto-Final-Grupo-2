@@ -1,7 +1,9 @@
+import 'package:billify/core/theme/theme_mode.dart';
 import 'package:billify/features/auth/auth_routes.dart';
 import 'package:billify/features/news/news_routes.dart';
 import 'package:billify/features/products/products_routes.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:billify/features/company/company_routes.dart';
 
@@ -41,14 +43,41 @@ class AppShell extends StatelessWidget {
 
 /// Pestaña "Más": enlaces a los módulos que no tienen pestaña propia.
 /// Cada rol agrega aquí su entrada cuando su pantalla esté en `main`.
-class MoreScreen extends StatelessWidget {
+class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(title: const Text('Más')),
     body: ListView(
       children: [
+        ListTile(
+          leading: const Icon(Icons.dark_mode_outlined),
+          title: const Text('Tema'),
+          trailing: SegmentedButton<ThemeMode>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(
+                value: ThemeMode.system,
+                icon: Icon(Icons.brightness_auto_outlined),
+                tooltip: 'Como el teléfono',
+              ),
+              ButtonSegment(
+                value: ThemeMode.light,
+                icon: Icon(Icons.light_mode_outlined),
+                tooltip: 'Claro',
+              ),
+              ButtonSegment(
+                value: ThemeMode.dark,
+                icon: Icon(Icons.dark_mode_outlined),
+                tooltip: 'Oscuro',
+              ),
+            ],
+            selected: {ref.watch(themeModeProvider)},
+            onSelectionChanged: (selection) =>
+                ref.read(themeModeProvider.notifier).setMode(selection.first),
+          ),
+        ),
         ListTile(
           leading: const Icon(Icons.inventory_2_outlined),
           title: const Text('Productos y servicios'),

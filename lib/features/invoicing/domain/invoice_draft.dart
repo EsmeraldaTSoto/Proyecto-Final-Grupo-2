@@ -19,6 +19,7 @@ enum InvoiceEmissionStatus {
   capturingLocation,
   sending,
   polling,
+  pending,
   accepted,
   rejected,
   error,
