@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/core/utils/formatters.dart';
 import 'package:billify/core/widgets/error_view.dart';
 import 'package:billify/core/widgets/loading_view.dart';
 import 'package:billify/features/dashboard/domain/dashboard_controller.dart';
@@ -8,9 +9,19 @@ import 'package:billify/features/dashboard/domain/dashboard_stats.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 enum _ChartMode { byDay, byMonth, byType }
+
+String _formatCompactMoney(num value) {
+  final abs = value.abs();
+  if (abs >= 1000000) {
+    return '${formatMoney(value / 1000000)}M';
+  }
+  if (abs >= 1000) {
+    return '${formatMoney(value / 1000)}K';
+  }
+  return formatMoney(value);
+}
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -21,18 +32,6 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   _ChartMode _chartMode = _ChartMode.byDay;
-
-  final NumberFormat _currencyFormat = NumberFormat.currency(
-    locale: 'es_DO',
-    symbol: 'RD\$',
-    decimalDigits: 2,
-  );
-
-  final NumberFormat _compactCurrency = NumberFormat.compactCurrency(
-    locale: 'es_DO',
-    symbol: 'RD\$',
-    decimalDigits: 1,
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +93,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 message: ApiException.from(error).message,
                 onRetry: () => ref.invalidate(dashboardStatsProvider),
               ),
-              data: (stats) => _buildDashboardContent(theme, stats),
+              data: (stats) =>
+                  _buildDashboardContent(theme, stats, selectedFilter),
             ),
           ],
         ),
@@ -102,7 +102,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Widget _buildDashboardContent(ThemeData theme, DashboardStats stats) {
+  Widget _buildDashboardContent(
+    ThemeData theme,
+    DashboardStats stats,
+    DashboardRangeFilter selectedFilter,
+  ) {
     final summary = stats.summary;
     final scheme = theme.colorScheme;
 
@@ -110,8 +114,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _HeroTotalCard(
-          totalFormatted: _currencyFormat.format(summary.totalAmount),
-          itbisFormatted: _currencyFormat.format(summary.totalItbis),
+          totalFormatted: formatMoney(summary.totalAmount),
+          itbisFormatted: formatMoney(summary.totalItbis),
           invoicesCount: summary.invoicesCount,
           fromDate: stats.fromDate,
           toDate: stats.toDate,
@@ -122,7 +126,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             Expanded(
               child: _KpiTile(
                 title: 'ITBIS Facturado',
-                value: _currencyFormat.format(summary.totalItbis),
+                value: formatMoney(summary.totalItbis),
                 icon: Icons.account_balance_outlined,
                 color: scheme.secondary,
               ),
@@ -132,8 +136,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               child: _KpiTile(
                 title: 'Facturas Emitidas',
                 value: '${summary.invoicesCount}',
-                subtitle:
-                    'Prom: ${_compactCurrency.format(summary.averageAmount)}',
+                subtitle: 'Prom: ${_formatCompactMoney(summary.averageAmount)}',
                 icon: Icons.receipt_long_outlined,
                 color: scheme.primary,
               ),
@@ -146,7 +149,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             Expanded(
               child: _KpiTile(
                 title: 'Factura Mayor',
-                value: _compactCurrency.format(summary.highestInvoice),
+                value: _formatCompactMoney(summary.highestInvoice),
                 icon: Icons.trending_up,
                 color: scheme.tertiary,
               ),
@@ -205,7 +208,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   },
                 ),
                 const SizedBox(height: 20),
-                SizedBox(height: 230, child: _buildSelectedChart(theme, stats)),
+                SizedBox(
+                  height: 230,
+                  child: _buildSelectedChart(theme, stats, selectedFilter),
+                ),
               ],
             ),
           ),
@@ -214,33 +220,32 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         _StatusSummaryCard(byStatus: stats.byStatus),
         if (stats.topClients.isNotEmpty) ...[
           const SizedBox(height: 16),
-          _TopClientsCard(
-            clients: stats.topClients,
-            currencyFormat: _currencyFormat,
-          ),
+          _TopClientsCard(clients: stats.topClients),
         ],
         if (stats.topProducts.isNotEmpty) ...[
           const SizedBox(height: 16),
-          _TopProductsCard(
-            products: stats.topProducts,
-            currencyFormat: _currencyFormat,
-          ),
+          _TopProductsCard(products: stats.topProducts),
         ],
       ],
     );
   }
 
-  Widget _buildSelectedChart(ThemeData theme, DashboardStats stats) {
+  Widget _buildSelectedChart(
+    ThemeData theme,
+    DashboardStats stats,
+    DashboardRangeFilter selectedFilter,
+  ) {
     final scheme = theme.colorScheme;
     switch (_chartMode) {
       case _ChartMode.byDay:
-        final recentDays = stats.byDay.length > 31
+        final days =
+            selectedFilter == DashboardRangeFilter.last30Days &&
+                stats.byDay.length > 31
             ? stats.byDay.sublist(stats.byDay.length - 31)
             : stats.byDay;
         return _PeriodBarChart(
-          items: recentDays,
+          items: days,
           barColor: scheme.primary,
-          compactCurrency: _compactCurrency,
           emptyLabel: 'Sin movimientos diarios en este período',
           isMonthly: false,
         );
@@ -251,15 +256,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         return _PeriodBarChart(
           items: recentMonths,
           barColor: scheme.secondary,
-          compactCurrency: _compactCurrency,
           emptyLabel: 'Sin movimientos mensuales registrados',
           isMonthly: true,
         );
       case _ChartMode.byType:
-        return _TypePieChart(
-          items: stats.byType,
-          currencyFormat: _currencyFormat,
-        );
+        return _TypePieChart(items: stats.byType);
     }
   }
 }
@@ -417,26 +418,14 @@ class _PeriodBarChart extends StatelessWidget {
   const _PeriodBarChart({
     required this.items,
     required this.barColor,
-    required this.compactCurrency,
     required this.emptyLabel,
     required this.isMonthly,
   });
 
   final List<DashboardPeriodStat> items;
   final Color barColor;
-  final NumberFormat compactCurrency;
   final String emptyLabel;
   final bool isMonthly;
-
-  String _shortAxisLabel(double value) {
-    if (value >= 1000000) {
-      return 'RD\$ ${(value / 1000000).toStringAsFixed(1)}M';
-    }
-    if (value >= 1000) {
-      return 'RD\$ ${(value / 1000).toStringAsFixed(0)}K';
-    }
-    return 'RD\$ ${value.toStringAsFixed(0)}';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -468,7 +457,7 @@ class _PeriodBarChart extends StatelessWidget {
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
               final item = items[group.x.toInt()];
               return BarTooltipItem(
-                '${item.period}\n${compactCurrency.format(item.total)} (${item.count})',
+                '${item.period}\n${formatMoney(item.total)} (${item.count})',
                 TextStyle(
                   color: scheme.onInverseSurface,
                   fontWeight: FontWeight.w600,
@@ -488,7 +477,7 @@ class _PeriodBarChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 64,
+              reservedSize: 76,
               interval: rawStep,
               getTitlesWidget: (value, meta) {
                 if (value == 0 || value > rawStep * 4.05) {
@@ -497,7 +486,7 @@ class _PeriodBarChart extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: Text(
-                    _shortAxisLabel(value),
+                    _formatCompactMoney(value),
                     maxLines: 1,
                     softWrap: false,
                     textAlign: TextAlign.right,
@@ -554,21 +543,30 @@ class _PeriodBarChart extends StatelessWidget {
 }
 
 class _TypePieChart extends StatelessWidget {
-  const _TypePieChart({required this.items, required this.currencyFormat});
+  const _TypePieChart({required this.items});
 
   final List<DashboardTypeStat> items;
-  final NumberFormat currencyFormat;
 
-  List<Color> _buildPalette(ColorScheme scheme) => [
-    scheme.primary,
-    scheme.secondary,
-    scheme.tertiary,
-    scheme.primaryContainer,
-    scheme.secondaryContainer,
-    scheme.tertiaryContainer,
-    scheme.inversePrimary,
-    scheme.outline,
-  ];
+  Color _colorForIndex(ColorScheme scheme, int index, int total) {
+    final baseColors = [
+      scheme.primary,
+      scheme.secondary,
+      scheme.tertiary,
+      scheme.primaryContainer,
+      scheme.secondaryContainer,
+      scheme.tertiaryContainer,
+    ];
+    if (index < baseColors.length) {
+      return baseColors[index];
+    }
+    final baseHsl = HSLColor.fromColor(scheme.primary);
+    final hueShift =
+        ((index - baseColors.length + 1) * (360 / math.max(total, 1))) % 360;
+    return baseHsl
+        .withHue((baseHsl.hue + hueShift) % 360)
+        .withSaturation(0.55)
+        .toColor();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -583,7 +581,6 @@ class _TypePieChart extends StatelessWidget {
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final palette = _buildPalette(scheme);
     final totalSum = validItems.fold<double>(0, (sum, e) => sum + e.total);
 
     return Row(
@@ -596,7 +593,7 @@ class _TypePieChart extends StatelessWidget {
               centerSpaceRadius: 34,
               sections: List.generate(validItems.length, (index) {
                 final item = validItems[index];
-                final color = palette[index % palette.length];
+                final color = _colorForIndex(scheme, index, validItems.length);
                 final metric = totalSum > 0
                     ? item.total
                     : item.count.toDouble();
@@ -634,7 +631,7 @@ class _TypePieChart extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: List.generate(validItems.length, (index) {
                 final item = validItems[index];
-                final color = palette[index % palette.length];
+                final color = _colorForIndex(scheme, index, validItems.length);
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
                   child: Row(
@@ -662,7 +659,7 @@ class _TypePieChart extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              '${item.count} fact. · ${currencyFormat.format(item.total)}',
+                              '${item.count} fact. · ${formatMoney(item.total)}',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                                 fontSize: 11,
@@ -782,10 +779,9 @@ class _StatusChip extends StatelessWidget {
 }
 
 class _TopClientsCard extends StatelessWidget {
-  const _TopClientsCard({required this.clients, required this.currencyFormat});
+  const _TopClientsCard({required this.clients});
 
   final List<DashboardTopClient> clients;
-  final NumberFormat currencyFormat;
 
   @override
   Widget build(BuildContext context) {
@@ -823,7 +819,7 @@ class _TopClientsCard extends StatelessWidget {
                       : 'RNC: ${client.rnc} · ${client.count} fact.',
                 ),
                 trailing: Text(
-                  currencyFormat.format(client.total),
+                  formatMoney(client.total),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               );
@@ -836,13 +832,9 @@ class _TopClientsCard extends StatelessWidget {
 }
 
 class _TopProductsCard extends StatelessWidget {
-  const _TopProductsCard({
-    required this.products,
-    required this.currencyFormat,
-  });
+  const _TopProductsCard({required this.products});
 
   final List<DashboardTopProduct> products;
-  final NumberFormat currencyFormat;
 
   @override
   Widget build(BuildContext context) {
@@ -878,7 +870,7 @@ class _TopProductsCard extends StatelessWidget {
                   '${product.vecesLabel} · Cant: ${product.quantity.toStringAsFixed(0)}',
                 ),
                 trailing: Text(
-                  currencyFormat.format(product.total),
+                  formatMoney(product.total),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               );

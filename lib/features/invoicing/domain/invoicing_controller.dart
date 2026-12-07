@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/features/dashboard/domain/dashboard_controller.dart';
 import 'package:billify/features/invoicing/data/invoicing_repository.dart';
 import 'package:billify/features/invoicing/data/location_service.dart';
 import 'package:billify/features/invoicing/domain/invoice_draft.dart';
@@ -31,16 +32,16 @@ class InvoicingEmissionState {
   // pending NO cuenta como ocupado: permite cerrar el diálogo y pulsar "Consultar de nuevo".
   bool get isBusy =>
       status == InvoiceEmissionStatus.capturingLocation ||
-          status == InvoiceEmissionStatus.sending ||
-          status == InvoiceEmissionStatus.polling;
+      status == InvoiceEmissionStatus.sending ||
+      status == InvoiceEmissionStatus.polling;
 
   bool get isRateLimited => rateLimitSecondsRemaining > 0;
 
   bool canEmitDraft(InvoiceDraft currentDraft) =>
       currentDraft.isReadyToEmit &&
-          !isBusy &&
-          !isRateLimited &&
-          !hasPendingInvoice;
+      !isBusy &&
+      !isRateLimited &&
+      !hasPendingInvoice;
 
   InvoicingEmissionState copyWith({
     InvoiceEmissionStatus? status,
@@ -57,7 +58,7 @@ class InvoicingEmissionState {
       result: clearResult ? null : (result ?? this.result),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       rateLimitSecondsRemaining:
-      rateLimitSecondsRemaining ?? this.rateLimitSecondsRemaining,
+          rateLimitSecondsRemaining ?? this.rateLimitSecondsRemaining,
     );
   }
 }
@@ -88,7 +89,7 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
 
   void _pruneExpiredTimestamps(DateTime currentTime) {
     _emissionTimestamps.removeWhere(
-          (timestamp) => currentTime.difference(timestamp) >= rateLimitWindow,
+      (timestamp) => currentTime.difference(timestamp) >= rateLimitWindow,
     );
   }
 
@@ -103,10 +104,10 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
   }
 
   void _startRateLimitCountdown(
-      int seconds, {
-        String? customMessage,
-        bool preservePendingInvoice = false,
-      }) {
+    int seconds, {
+    String? customMessage,
+    bool preservePendingInvoice = false,
+  }) {
     final safeSeconds = seconds > 0 ? seconds : 60;
     _rateLimitTimer?.cancel();
 
@@ -118,7 +119,7 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
       status: activeStatus,
       rateLimitSecondsRemaining: safeSeconds,
       errorMessage:
-      customMessage ??
+          customMessage ??
           'Límite de $maxEmissionsPerMinute emisiones por minuto alcanzado. '
               'Intenta nuevamente en $safeSeconds segundos.',
     );
@@ -219,6 +220,10 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
       return;
     }
 
+    if (currentResult.invoiceId.trim().isNotEmpty) {
+      ref.invalidate(dashboardStatsProvider);
+    }
+
     if (currentResult.isFinal || currentResult.invoiceId.trim().isEmpty) {
       state = state.copyWith(
         status: currentResult.status,
@@ -255,9 +260,9 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
   }
 
   Future<void> _pollUntilFinal(
-      InvoiceEmissionResult initialResult, {
-        bool immediateFirstCheck = false,
-      }) async {
+    InvoiceEmissionResult initialResult, {
+    bool immediateFirstCheck = false,
+  }) async {
     if (_isPolling) return;
     _isPolling = true;
 
@@ -276,6 +281,9 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
         );
 
         if (currentResult.isFinal) {
+          if (currentResult.status == InvoiceEmissionStatus.accepted) {
+            ref.invalidate(dashboardStatsProvider);
+          }
           state = state.copyWith(
             status: currentResult.status,
             result: currentResult,
@@ -296,8 +304,7 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
         state = state.copyWith(
           status: InvoiceEmissionStatus.pending,
           result: currentResult,
-          errorMessage:
-          'La DGII aún está procesando el comprobante. Puedes volver a consultar el estado.',
+          errorMessage: 'La DGII aún está procesando el comprobante. Puedes volver a consultar el estado.',
         );
       }
     } catch (error) {
@@ -346,6 +353,6 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
 }
 
 final invoicingControllerProvider =
-NotifierProvider<InvoicingController, InvoicingEmissionState>(
-  InvoicingController.new,
-);
+    NotifierProvider<InvoicingController, InvoicingEmissionState>(
+      InvoicingController.new,
+    );
