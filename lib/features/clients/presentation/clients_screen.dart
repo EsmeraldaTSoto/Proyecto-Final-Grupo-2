@@ -196,7 +196,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                 ),
               ),
             ),
-            if (_offline) const OfflineBanner(),
+            if (_offline && _error == null) const OfflineBanner(),
             Expanded(child: _buildContent()),
           ],
         ),
