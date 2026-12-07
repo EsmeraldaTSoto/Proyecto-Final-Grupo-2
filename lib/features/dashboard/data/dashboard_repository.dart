@@ -36,5 +36,5 @@ class DashboardRepository {
 }
 
 final dashboardRepositoryProvider = Provider<DashboardRepository>(
-      (ref) => DashboardRepository(ref.watch(dioProvider)),
+  (ref) => DashboardRepository(ref.watch(dioProvider)),
 );

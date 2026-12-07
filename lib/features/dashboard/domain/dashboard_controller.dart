@@ -1,3 +1,4 @@
+import 'package:billify/core/session/session_notifier.dart';
 import 'package:billify/features/dashboard/data/dashboard_repository.dart';
 import 'package:billify/features/dashboard/domain/dashboard_stats.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +15,10 @@ enum DashboardRangeFilter {
 
 class DashboardFilterNotifier extends Notifier<DashboardRangeFilter> {
   @override
-  DashboardRangeFilter build() => DashboardRangeFilter.last30Days;
+  DashboardRangeFilter build() {
+    ref.watch(sessionProvider);
+    return DashboardRangeFilter.last30Days;
+  }
 
   void selectFilter(DashboardRangeFilter filter) {
     state = filter;
@@ -22,11 +26,18 @@ class DashboardFilterNotifier extends Notifier<DashboardRangeFilter> {
 }
 
 final dashboardFilterProvider =
-NotifierProvider<DashboardFilterNotifier, DashboardRangeFilter>(
-  DashboardFilterNotifier.new,
-);
+    NotifierProvider<DashboardFilterNotifier, DashboardRangeFilter>(
+      DashboardFilterNotifier.new,
+    );
 
-final dashboardStatsProvider = FutureProvider<DashboardStats>((ref) async {
+final dashboardStatsProvider = FutureProvider.autoDispose<DashboardStats>((
+  ref,
+) async {
+  final session = ref.watch(sessionProvider);
+  if (session != SessionStatus.authenticated) {
+    return const DashboardStats();
+  }
+
   final filter = ref.watch(dashboardFilterProvider);
   final repository = ref.watch(dashboardRepositoryProvider);
 
@@ -40,16 +51,16 @@ final dashboardStatsProvider = FutureProvider<DashboardStats>((ref) async {
       toDate = _formatDate(now);
       break;
     case DashboardRangeFilter.last30Days:
-      fromDate = null;
-      toDate = null;
+      fromDate = _formatDate(now.subtract(const Duration(days: 29)));
+      toDate = _formatDate(now);
       break;
     case DashboardRangeFilter.currentMonth:
       fromDate = _formatDate(DateTime(now.year, now.month, 1));
       toDate = _formatDate(now);
       break;
     case DashboardRangeFilter.allTime:
-      fromDate = '2026-01-01';
-      toDate = _formatDate(now);
+      fromDate = null;
+      toDate = null;
       break;
   }
 

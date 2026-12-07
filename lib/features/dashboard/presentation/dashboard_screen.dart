@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:billify/core/network/api_exception.dart';
+import 'package:billify/core/widgets/error_view.dart';
+import 'package:billify/core/widgets/loading_view.dart';
 import 'package:billify/features/dashboard/domain/dashboard_controller.dart';
 import 'package:billify/features/dashboard/domain/dashboard_stats.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -38,66 +40,63 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final selectedFilter = ref.watch(dashboardFilterProvider);
     final theme = Theme.of(context);
 
-    return Localizations.override(
-      context: context,
-      delegates: const [
-        DefaultMaterialLocalizations.delegate,
-        DefaultWidgetsLocalizations.delegate,
-      ],
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Inicio · Resumen'),
-          actions: [
-            IconButton(
-              tooltip: 'Actualizar estadísticas',
-              onPressed: () => ref.invalidate(dashboardStatsProvider),
-              icon: const Icon(Icons.refresh),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Inicio · Resumen'),
+        actions: [
+          IconButton(
+            tooltip: 'Actualizar estadísticas',
+            onPressed: () => ref.invalidate(dashboardStatsProvider),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(dashboardStatsProvider);
+          try {
+            await ref.read(dashboardStatsProvider.future);
+          } catch (_) {
+            // El estado de error lo renderiza statsAsync.when
+          }
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: DashboardRangeFilter.values.map((filter) {
+                  final isSelected = filter == selectedFilter;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(filter.label),
+                      selected: isSelected,
+                      onSelected: (_) {
+                        ref
+                            .read(dashboardFilterProvider.notifier)
+                            .selectFilter(filter);
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            statsAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 80),
+                child: LoadingView(message: 'Cargando estadísticas…'),
+              ),
+              error: (error, _) => ErrorView(
+                message: ApiException.from(error).message,
+                onRetry: () => ref.invalidate(dashboardStatsProvider),
+              ),
+              data: (stats) => _buildDashboardContent(theme, stats),
             ),
           ],
-        ),
-        body: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(dashboardStatsProvider);
-            await ref.read(dashboardStatsProvider.future);
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: DashboardRangeFilter.values.map((filter) {
-                    final isSelected = filter == selectedFilter;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(filter.label),
-                        selected: isSelected,
-                        onSelected: (_) {
-                          ref
-                              .read(dashboardFilterProvider.notifier)
-                              .selectFilter(filter);
-                        },
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              statsAsync.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 80),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                error: (error, _) => _ErrorCard(
-                  message: ApiException.from(error).message,
-                  onRetry: () => ref.invalidate(dashboardStatsProvider),
-                ),
-                data: (stats) => _buildDashboardContent(theme, stats),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -105,6 +104,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Widget _buildDashboardContent(ThemeData theme, DashboardStats stats) {
     final summary = stats.summary;
+    final scheme = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,7 +124,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 title: 'ITBIS Facturado',
                 value: _currencyFormat.format(summary.totalItbis),
                 icon: Icons.account_balance_outlined,
-                color: Colors.teal,
+                color: scheme.secondary,
               ),
             ),
             const SizedBox(width: 12),
@@ -133,9 +133,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 title: 'Facturas Emitidas',
                 value: '${summary.invoicesCount}',
                 subtitle:
-                'Prom: ${_compactCurrency.format(summary.averageAmount)}',
+                    'Prom: ${_compactCurrency.format(summary.averageAmount)}',
                 icon: Icons.receipt_long_outlined,
-                color: Colors.indigo,
+                color: scheme.primary,
               ),
             ),
           ],
@@ -148,7 +148,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 title: 'Factura Mayor',
                 value: _compactCurrency.format(summary.highestInvoice),
                 icon: Icons.trending_up,
-                color: Colors.deepPurple,
+                color: scheme.tertiary,
               ),
             ),
             const SizedBox(width: 12),
@@ -157,7 +157,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 title: 'Clientes / Productos',
                 value: '${summary.clientsCount} / ${summary.productsCount}',
                 icon: Icons.people_outline,
-                color: Colors.blueGrey,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -167,7 +167,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: theme.colorScheme.outlineVariant),
+            side: BorderSide(color: scheme.outlineVariant),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -205,10 +205,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   },
                 ),
                 const SizedBox(height: 20),
-                SizedBox(
-                  height: 230,
-                  child: _buildSelectedChart(theme, stats),
-                ),
+                SizedBox(height: 230, child: _buildSelectedChart(theme, stats)),
               ],
             ),
           ),
@@ -234,14 +231,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildSelectedChart(ThemeData theme, DashboardStats stats) {
+    final scheme = theme.colorScheme;
     switch (_chartMode) {
       case _ChartMode.byDay:
-        final recentDays = stats.byDay.length > 10
-            ? stats.byDay.sublist(stats.byDay.length - 10)
+        final recentDays = stats.byDay.length > 31
+            ? stats.byDay.sublist(stats.byDay.length - 31)
             : stats.byDay;
         return _PeriodBarChart(
           items: recentDays,
-          barColor: theme.colorScheme.primary,
+          barColor: scheme.primary,
           compactCurrency: _compactCurrency,
           emptyLabel: 'Sin movimientos diarios en este período',
           isMonthly: false,
@@ -252,7 +250,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             : stats.byMonth;
         return _PeriodBarChart(
           items: recentMonths,
-          barColor: Colors.teal,
+          barColor: scheme.secondary,
           compactCurrency: _compactCurrency,
           emptyLabel: 'Sin movimientos mensuales registrados',
           isMonthly: true,
@@ -284,20 +282,18 @@ class _HeroTotalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final hasRange =
         fromDate != null &&
-            fromDate!.isNotEmpty &&
-            toDate != null &&
-            toDate!.isNotEmpty;
+        fromDate!.isNotEmpty &&
+        toDate != null &&
+        toDate!.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            theme.colorScheme.primary,
-            theme.colorScheme.primary.withValues(alpha: 0.82),
-          ],
+          colors: [scheme.primary, scheme.primary.withValues(alpha: 0.82)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -310,23 +306,19 @@ class _HeroTotalCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Total Facturado (Válido DGII)',
+                'Total Facturado',
                 style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.onPrimary.withValues(alpha: 0.9),
+                  color: scheme.onPrimary.withValues(alpha: 0.9),
                 ),
               ),
-              Icon(
-                Icons.verified_outlined,
-                color: theme.colorScheme.onPrimary,
-                size: 20,
-              ),
+              Icon(Icons.verified_outlined, color: scheme.onPrimary, size: 20),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             totalFormatted,
             style: theme.textTheme.headlineMedium?.copyWith(
-              color: theme.colorScheme.onPrimary,
+              color: scheme.onPrimary,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -336,7 +328,7 @@ class _HeroTotalCard extends StatelessWidget {
                 ? 'Período: $fromDate al $toDate · $invoicesCount comprobantes'
                 : '$invoicesCount comprobantes · ITBIS: $itbisFormatted',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.88),
+              color: scheme.onPrimary.withValues(alpha: 0.88),
             ),
           ),
         ],
@@ -363,12 +355,13 @@ class _KpiTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -379,7 +372,7 @@ class _KpiTile extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 15,
-                  backgroundColor: color.withValues(alpha: 0.12),
+                  backgroundColor: color.withValues(alpha: 0.14),
                   child: Icon(icon, size: 17, color: color),
                 ),
                 const SizedBox(width: 8),
@@ -387,7 +380,7 @@ class _KpiTile extends StatelessWidget {
                   child: Text(
                     title,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -409,7 +402,7 @@ class _KpiTile extends StatelessWidget {
               Text(
                 subtitle!,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -451,12 +444,14 @@ class _PeriodBarChart extends StatelessWidget {
       return Center(child: Text(emptyLabel));
     }
 
+    final scheme = Theme.of(context).colorScheme;
     final maxTotal = items.fold<double>(
       0,
-          (prev, item) => math.max(prev, item.total),
+      (prev, item) => math.max(prev, item.total),
     );
     final rawStep = maxTotal <= 0 ? 25.0 : (maxTotal / 4);
     final topY = rawStep * 4.4;
+    final labelStep = math.max(1, (items.length / 7).ceil());
 
     return BarChart(
       BarChartData(
@@ -469,12 +464,13 @@ class _PeriodBarChart extends StatelessWidget {
         borderData: FlBorderData(show: false),
         barTouchData: BarTouchData(
           touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => scheme.inverseSurface,
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
               final item = items[group.x.toInt()];
               return BarTooltipItem(
                 '${item.period}\n${compactCurrency.format(item.total)} (${item.count})',
-                const TextStyle(
-                  color: Colors.white,
+                TextStyle(
+                  color: scheme.onInverseSurface,
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
                 ),
@@ -517,7 +513,9 @@ class _PeriodBarChart extends StatelessWidget {
               reservedSize: 28,
               getTitlesWidget: (value, meta) {
                 final index = value.toInt();
-                if (index < 0 || index >= items.length) {
+                if (index < 0 ||
+                    index >= items.length ||
+                    index % labelStep != 0) {
                   return const SizedBox.shrink();
                 }
                 final raw = items[index].period;
@@ -533,13 +531,16 @@ class _PeriodBarChart extends StatelessWidget {
           ),
         ),
         barGroups: List.generate(items.length, (index) {
+          final width = items.length > 18
+              ? 8.0
+              : (items.length > 8 ? 14.0 : 20.0);
           return BarChartGroupData(
             x: index,
             barRods: [
               BarChartRodData(
                 toY: items[index].total,
                 color: barColor,
-                width: items.length > 8 ? 14 : 20,
+                width: width,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(6),
                 ),
@@ -553,19 +554,20 @@ class _PeriodBarChart extends StatelessWidget {
 }
 
 class _TypePieChart extends StatelessWidget {
-  const _TypePieChart({
-    required this.items,
-    required this.currencyFormat,
-  });
+  const _TypePieChart({required this.items, required this.currencyFormat});
 
   final List<DashboardTypeStat> items;
   final NumberFormat currencyFormat;
 
-  static const _palette = [
-    Colors.indigo,
-    Colors.teal,
-    Colors.orange,
-    Colors.purple,
+  List<Color> _buildPalette(ColorScheme scheme) => [
+    scheme.primary,
+    scheme.secondary,
+    scheme.tertiary,
+    scheme.primaryContainer,
+    scheme.secondaryContainer,
+    scheme.tertiaryContainer,
+    scheme.inversePrimary,
+    scheme.outline,
   ];
 
   @override
@@ -579,6 +581,9 @@ class _TypePieChart extends StatelessWidget {
       );
     }
 
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final palette = _buildPalette(scheme);
     final totalSum = validItems.fold<double>(0, (sum, e) => sum + e.total);
 
     return Row(
@@ -591,7 +596,7 @@ class _TypePieChart extends StatelessWidget {
               centerSpaceRadius: 34,
               sections: List.generate(validItems.length, (index) {
                 final item = validItems[index];
-                final color = _palette[index % _palette.length];
+                final color = palette[index % palette.length];
                 final metric = totalSum > 0
                     ? item.total
                     : item.count.toDouble();
@@ -599,14 +604,19 @@ class _TypePieChart extends StatelessWidget {
                     ? totalSum
                     : validItems.fold<double>(0, (s, e) => s + e.count);
                 final pct = base > 0 ? ((metric / base) * 100).round() : 0;
+                final textColor =
+                    ThemeData.estimateBrightnessForColor(color) ==
+                        Brightness.dark
+                    ? scheme.onPrimary
+                    : scheme.onSurface;
 
                 return PieChartSectionData(
                   value: metric,
                   color: color,
                   radius: 48,
                   title: '$pct%',
-                  titleStyle: const TextStyle(
-                    color: Colors.white,
+                  titleStyle: TextStyle(
+                    color: textColor,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                   ),
@@ -618,52 +628,54 @@ class _TypePieChart extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           flex: 6,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List.generate(validItems.length, (index) {
-              final item = validItems[index];
-              final color = _palette[index % _palette.length];
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: List.generate(validItems.length, (index) {
+                final item = validItems[index];
+                final color = palette[index % palette.length];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${item.ecfType} · ${item.name}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${item.ecfType} · ${item.name}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            '${item.count} fact. · ${currencyFormat.format(item.total)}',
-                            style: TextStyle(
-                              color: Colors.grey[700],
-                              fontSize: 11,
+                            Text(
+                              '${item.count} fact. · ${currencyFormat.format(item.total)}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 11,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            }),
+                    ],
+                  ),
+                );
+              }),
+            ),
           ),
         ),
       ],
@@ -679,11 +691,12 @@ class _StatusSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -704,22 +717,26 @@ class _StatusSummaryCard extends StatelessWidget {
                 _StatusChip(
                   label: 'Aceptados',
                   count: byStatus.accepted,
-                  color: Colors.green,
+                  backgroundColor: scheme.primaryContainer,
+                  foregroundColor: scheme.onPrimaryContainer,
                 ),
                 _StatusChip(
-                  label: 'Con obs',
+                  label: 'Con obs.',
                   count: byStatus.acceptedWithObs,
-                  color: Colors.teal,
+                  backgroundColor: scheme.secondaryContainer,
+                  foregroundColor: scheme.onSecondaryContainer,
                 ),
                 _StatusChip(
                   label: 'Enviados',
                   count: byStatus.sent,
-                  color: Colors.orange,
+                  backgroundColor: scheme.tertiaryContainer,
+                  foregroundColor: scheme.onTertiaryContainer,
                 ),
                 _StatusChip(
                   label: 'Rechazados',
                   count: byStatus.rejected,
-                  color: Colors.red,
+                  backgroundColor: scheme.errorContainer,
+                  foregroundColor: scheme.onErrorContainer,
                 ),
               ],
             ),
@@ -734,26 +751,28 @@ class _StatusChip extends StatelessWidget {
   const _StatusChip({
     required this.label,
     required this.count,
-    required this.color,
+    required this.backgroundColor,
+    required this.foregroundColor,
   });
 
   final String label;
   final int count;
-  final Color color;
+  final Color backgroundColor;
+  final Color foregroundColor;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: foregroundColor.withValues(alpha: 0.28)),
       ),
       child: Text(
         '$label: $count',
         style: TextStyle(
-          color: color,
+          color: foregroundColor,
           fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
@@ -763,10 +782,7 @@ class _StatusChip extends StatelessWidget {
 }
 
 class _TopClientsCard extends StatelessWidget {
-  const _TopClientsCard({
-    required this.clients,
-    required this.currencyFormat,
-  });
+  const _TopClientsCard({required this.clients, required this.currencyFormat});
 
   final List<DashboardTopClient> clients;
   final NumberFormat currencyFormat;
@@ -876,46 +892,4 @@ class _TopProductsCard extends StatelessWidget {
 
 extension on DashboardTopProduct {
   String get vecesLabel => times == 1 ? '1 factura' : '$times facturas';
-}
-
-class _ErrorCard extends StatelessWidget {
-  const _ErrorCard({
-    required this.message,
-    required this.onRetry,
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      color: Colors.red.withValues(alpha: 0.08),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.red.withValues(alpha: 0.3)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            const Icon(Icons.error_outline, color: Colors.red, size: 40),
-            const SizedBox(height: 12),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.red[900]),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

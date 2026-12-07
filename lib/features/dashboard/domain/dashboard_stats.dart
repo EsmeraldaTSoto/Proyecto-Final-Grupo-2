@@ -208,9 +208,9 @@ class DashboardStats {
 }
 
 List<T> _parseList<T>(
-    dynamic rawList,
-    T Function(Map<String, dynamic>) mapper,
-    ) {
+  dynamic rawList,
+  T Function(Map<String, dynamic>) mapper,
+) {
   if (rawList is! List) return const [];
   final result = <T>[];
   for (final item in rawList) {
