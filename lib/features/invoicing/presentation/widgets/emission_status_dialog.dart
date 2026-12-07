@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Diálogo modal que muestra el progreso del flujo de emisión (GPS, envío, polling)
-/// y el resultado final obtenido desde la DGII (Aceptada / Rechazada).
+/// y el resultado final obtenido desde la DGII (Aceptada / Rechazada / Pendiente).
 class EmissionStatusDialog extends ConsumerWidget {
   const EmissionStatusDialog({super.key, required this.onReset});
 
@@ -17,6 +17,7 @@ class EmissionStatusDialog extends ConsumerWidget {
 
     final isBusy = state.isBusy;
     final isAccepted = state.status == InvoiceEmissionStatus.accepted;
+    final isPending = state.status == InvoiceEmissionStatus.pending;
     final isRejected = state.status == InvoiceEmissionStatus.rejected;
     final isError = state.status == InvoiceEmissionStatus.error;
 
@@ -114,6 +115,98 @@ class EmissionStatusDialog extends ConsumerWidget {
                     onReset();
                   },
                   child: const Text('Emitir Otra Factura'),
+                ),
+              ] else if (isPending) ...[
+                CircleAvatar(
+                  radius: 32,
+                  backgroundColor: Colors.orange[700],
+                  child: const Icon(Icons.schedule, color: Colors.white, size: 36),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Factura pendiente de confirmación',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange[900],
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+                  ),
+                  child: Column(
+                    children: [
+                      if (state.result?.encf != null &&
+                          state.result!.encf!.isNotEmpty)
+                        Text(
+                          'e-NCF: ${state.result!.encf}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                      if (state.result?.trackId != null &&
+                          state.result!.trackId!.isNotEmpty)
+                        Text(
+                          'Track ID: ${state.result!.trackId}',
+                          style: TextStyle(
+                            color: Colors.grey[800],
+                            fontSize: 12,
+                          ),
+                        ),
+                      if (state.errorMessage != null &&
+                          state.errorMessage!.isNotEmpty) ...[
+                        if (state.result?.encf != null ||
+                            state.result?.trackId != null)
+                          const SizedBox(height: 6),
+                        Text(
+                          state.errorMessage!,
+                          style: TextStyle(
+                            color: Colors.orange[900],
+                            fontSize: 13,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ] else if (state.result?.message != null &&
+                          state.result!.message!.isNotEmpty) ...[
+                        if (state.result?.encf != null ||
+                            state.result?.trackId != null)
+                          const SizedBox(height: 6),
+                        Text(
+                          state.result!.message!,
+                          style: const TextStyle(fontSize: 13),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cerrar'),
+                    ),
+                    ElevatedButton(
+                      onPressed: (state.isRateLimited || state.isBusy)
+                          ? null
+                          : () => ref
+                              .read(invoicingControllerProvider.notifier)
+                              .refreshStatus(),
+                      child: Text(
+                        state.isRateLimited
+                            ? 'Espere ${state.rateLimitSecondsRemaining}s'
+                            : 'Consultar de nuevo',
+                      ),
+                    ),
+                  ],
                 ),
               ] else if (isRejected || isError) ...[
                 const CircleAvatar(
