@@ -11,9 +11,11 @@ class GeoCoordinates {
 class LocationService {
   const LocationService();
 
+  static const Duration maxLastKnownAge = Duration(minutes: 5);
+
   // Obtiene las coordenadas actuales si hay permiso y ubicación activa.
   // Usa precisión media (Wi-Fi + GPS) para fijar rápido en interiores y
-  // recurre a la última ubicación conocida si el GPS tarda en responder.
+  // recurre a la última ubicación conocida solo si tiene menos de 5 minutos.
   Future<GeoCoordinates?> getCurrentCoordinates() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -43,7 +45,8 @@ class LocationService {
         );
       } catch (_) {
         final lastKnown = await Geolocator.getLastKnownPosition();
-        if (lastKnown != null) {
+        if (lastKnown != null &&
+            DateTime.now().difference(lastKnown.timestamp) < maxLastKnownAge) {
           return GeoCoordinates(
             latitude: lastKnown.latitude,
             longitude: lastKnown.longitude,
