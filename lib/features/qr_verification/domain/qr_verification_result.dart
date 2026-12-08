@@ -1,4 +1,4 @@
-// Elian M. Ramirez Luciano 2019-7587
+﻿// Elian M. Ramirez Luciano 2019-7587
 
 /// Datos extraídos directamente del texto o URL contenida en el código QR.
 class QrPayloadInfo {
@@ -74,15 +74,17 @@ class QrPayloadInfo {
   final String? issueDate;
   final String? verificationUrl;
 
-  /// Verifica estrictamente que el host pertenezca a DGII o al dominio del API.
-  bool get isDgiiUrl {
-    final uri = Uri.tryParse(verificationUrl ?? '');
-    if (uri == null || !uri.hasScheme) return false;
+  /// Verifica estrictamente que la URL use HTTPS y pertenezca a DGII o al API.
+  static bool isOfficialHttpsUrl(String? rawUrl) {
+    final uri = Uri.tryParse((rawUrl ?? '').trim());
+    if (uri == null || uri.scheme.toLowerCase() != 'https') return false;
     final host = uri.host.toLowerCase();
     return host == 'dgii.gov.do' ||
         host.endsWith('.dgii.gov.do') ||
         host == 'factura.ia3x.com';
   }
+
+  bool get isDgiiUrl => isOfficialHttpsUrl(verificationUrl);
 
   String get lookupTerm => encf ?? invoiceId ?? raw;
 }
@@ -159,8 +161,36 @@ class QrVerificationResult {
 
   bool get foundInSystem => invoice != null;
 
-  /// Solo se considera verificada si existe coincidencia exacta en el sistema.
-  bool get isValid => foundInSystem;
+  /// Detecta discrepancias entre los datos del QR y la factura registrada.
+  bool get hasDataMismatch {
+    final inv = invoice;
+    if (inv == null) return false;
 
-  String? get externalUrl => invoice?.dgiiUrl ?? payload.verificationUrl;
+    final qrAmount = payload.totalAmount;
+    if (qrAmount != null && (qrAmount - inv.total).abs() > 0.01) {
+      return true;
+    }
+
+    final qrCode = payload.securityCode?.trim() ?? '';
+    final invCode = inv.securityCode.trim();
+    if (qrCode.isNotEmpty &&
+        invCode.isNotEmpty &&
+        qrCode.toUpperCase() != invCode.toUpperCase()) {
+      return true;
+    }
+
+    return false;
+  }
+
+  /// Solo se considera verificada si existe en el sistema y los datos coinciden.
+  bool get isValid => foundInSystem && !hasDataMismatch;
+
+  /// Devuelve el enlace externo únicamente si usa HTTPS y un host oficial.
+  String? get officialExternalUrl {
+    final candidate = invoice?.dgiiUrl ?? payload.verificationUrl;
+    if (candidate == null || !QrPayloadInfo.isOfficialHttpsUrl(candidate)) {
+      return null;
+    }
+    return candidate;
+  }
 }

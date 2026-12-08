@@ -1,4 +1,4 @@
-// Elian M. Ramirez Luciano 2019-7587
+﻿// Elian M. Ramirez Luciano 2019-7587
 import 'package:billify/core/utils/formatters.dart';
 import 'package:billify/features/qr_verification/domain/qr_verification_result.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +32,7 @@ class QrVerificationResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final invoice = result.invoice;
     final payload = result.payload;
-    final externalUrl = result.externalUrl;
+    final officialUrl = result.officialExternalUrl;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Resultado de verificación')),
@@ -49,10 +49,10 @@ class QrVerificationResultScreen extends StatelessWidget {
                 const SizedBox(height: 16),
               ],
               _buildPayloadSection(context, payload),
-              if (externalUrl != null) ...[
+              if (officialUrl != null) ...[
                 const SizedBox(height: 20),
                 FilledButton.icon(
-                  onPressed: () => _openUrl(context, externalUrl),
+                  onPressed: () => _openUrl(context, officialUrl),
                   icon: const Icon(Icons.open_in_new),
                   label: const Text('Verificar en portal oficial'),
                 ),
@@ -80,11 +80,18 @@ class QrVerificationResultScreen extends StatelessWidget {
     final Color background;
     final Color foreground;
 
-    if (result.foundInSystem) {
+    if (result.hasDataMismatch) {
+      icon = Icons.gpp_bad_outlined;
+      title = 'Los datos no coinciden';
+      subtitle =
+          'El monto total o el código de seguridad del QR no coincide con la factura registrada en el sistema.';
+      background = scheme.errorContainer;
+      foreground = scheme.onErrorContainer;
+    } else if (result.isValid) {
       icon = Icons.verified_outlined;
       title = 'Comprobante verificado en el sistema';
       subtitle =
-          'El código corresponde a una factura electrónica registrada.';
+          'El código y los datos coinciden con una factura electrónica registrada.';
       background = scheme.primaryContainer;
       foreground = scheme.onPrimaryContainer;
     } else if (result.payload.isDgiiUrl) {
@@ -132,7 +139,7 @@ class QrVerificationResultScreen extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildInvoiceSection(BuildContext context, VerifiedInvoice invoice) {
     final textTheme = Theme.of(context).textTheme;
     final date = invoice.issuedAt;

@@ -1,4 +1,4 @@
-// Elian M. Ramirez Luciano 2019-7587
+﻿// Elian M. Ramirez Luciano 2019-7587
 import 'package:billify/core/config/api_endpoints.dart';
 import 'package:billify/core/network/api_client.dart';
 import 'package:billify/features/qr_verification/domain/qr_verification_result.dart';
@@ -15,7 +15,7 @@ class QrVerificationRepository {
     final payload = QrPayloadInfo.parse(rawCode);
     VerifiedInvoice? invoice;
 
-    // 1. Si el QR trae ID numérico de factura, consulta el detalle directo.
+    // 1. Si el QR trae ID de factura, consulta el detalle directo codificando el ID.
     final id = payload.invoiceId;
     if (id != null && id.isNotEmpty) {
       invoice = await _fetchById(id);
@@ -31,8 +31,9 @@ class QrVerificationRepository {
 
   Future<VerifiedInvoice?> _fetchById(String id) async {
     try {
+      final encodedId = Uri.encodeComponent(id);
       final response = await _dio.get<dynamic>(
-        '${ApiEndpoints.invoices}/$id',
+        '${ApiEndpoints.invoices}/$encodedId',
       );
       final raw = response.data;
       if (raw is Map<String, dynamic>) {
@@ -50,30 +51,41 @@ class QrVerificationRepository {
 
   Future<VerifiedInvoice?> _searchInvoice(String term) async {
     try {
-      final response = await _dio.get<dynamic>(
-        ApiEndpoints.invoices,
-        queryParameters: {'q': term, 'pagina': 1, 'por_pagina': 10},
-      );
-      final raw = response.data;
-      final List items;
-
-      if (raw is Map<String, dynamic>) {
-        items =
-            (raw['facturas'] ?? raw['items'] ?? raw['data'] ?? const [])
-                as List;
-      } else if (raw is List) {
-        items = raw;
-      } else {
-        return null;
-      }
-
       final normalized = term.toUpperCase();
-      for (final item in items) {
-        if (item is! Map<String, dynamic>) continue;
-        final candidate = VerifiedInvoice.fromJson(item);
-        if (candidate.encf.toUpperCase() == normalized ||
-            candidate.id == term) {
-          return candidate;
+      const pageSize = 25;
+
+      for (var page = 1; page <= 3; page++) {
+        final response = await _dio.get<dynamic>(
+          ApiEndpoints.invoices,
+          queryParameters: {'q': term, 'pagina': page, 'por_pagina': pageSize},
+        );
+        final raw = response.data;
+        final List items;
+        final int total;
+
+        if (raw is Map<String, dynamic>) {
+          items =
+              (raw['facturas'] ?? raw['items'] ?? raw['data'] ?? const [])
+                  as List;
+          total = int.tryParse('${raw['total']}') ?? items.length;
+        } else if (raw is List) {
+          items = raw;
+          total = raw.length;
+        } else {
+          return null;
+        }
+
+        for (final item in items) {
+          if (item is! Map<String, dynamic>) continue;
+          final candidate = VerifiedInvoice.fromJson(item);
+          if (candidate.encf.toUpperCase() == normalized ||
+              candidate.id == term) {
+            return candidate;
+          }
+        }
+
+        if (items.length < pageSize || page * pageSize >= total) {
+          break;
         }
       }
       return null;

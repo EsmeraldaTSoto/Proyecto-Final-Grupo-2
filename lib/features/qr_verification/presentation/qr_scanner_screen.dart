@@ -1,4 +1,4 @@
-// Elian M. Ramirez Luciano 2019-7587
+﻿// Elian M. Ramirez Luciano 2019-7587
 import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/features/qr_verification/data/qr_verification_repository.dart';
 import 'package:billify/features/qr_verification/presentation/qr_verification_result_screen.dart';
@@ -15,7 +15,9 @@ class QrScannerScreen extends ConsumerStatefulWidget {
 }
 
 class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
-  final MobileScannerController _scannerController = MobileScannerController();
+  final MobileScannerController _scannerController = MobileScannerController(
+    detectionSpeed: DetectionSpeed.noDuplicates,
+  );
   final _manualController = TextEditingController();
 
   bool _processing = false;
