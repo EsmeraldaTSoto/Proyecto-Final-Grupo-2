@@ -55,24 +55,16 @@ Future<void> openInvoicePdf(
   }
 }
 
-/// Crea el link del PDF y muestra las opciones para compartirlo.
-Future<void> shareInvoice(
+/// Muestra las opciones para compartir el link público del PDF.
+///
+/// El link se pide antes (con [InvoiceLinkCache]) para que la pantalla
+/// pueda quitar su indicador de carga mientras la hoja está abierta.
+Future<void> showShareSheet(
     BuildContext context,
-    WidgetRef ref,
     Invoice invoice,
+    InvoiceShareLink link,
     ) async {
   final messenger = ScaffoldMessenger.of(context);
-  final InvoiceShareLink link;
-  try {
-    link = await ref.read(invoiceLinkCacheProvider).linkFor(invoice.id);
-  } catch (error) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(ApiException.from(error).message)),
-    );
-    return;
-  }
-  if (!context.mounted) return;
-
   final text = shareText(invoice, link.url);
 
   await showModalBottomSheet<void>(
