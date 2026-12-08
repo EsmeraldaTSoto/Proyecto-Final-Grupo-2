@@ -2,7 +2,9 @@ import 'package:billify/core/theme/theme_mode.dart';
 import 'package:billify/features/auth/auth_routes.dart';
 import 'package:billify/features/invoicing/invoicing_routes.dart';
 import 'package:billify/features/news/news_routes.dart';
+import 'package:billify/features/forum/forum_routes.dart';
 import 'package:billify/features/products/products_routes.dart';
+import 'package:billify/features/qr_verification/qr_verification_routes.dart';
 import 'package:billify/features/videos/videos_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,6 +97,16 @@ class MoreScreen extends ConsumerWidget {
           leading: const Icon(Icons.play_circle_outline),
           title: const Text('Videos'),
           onTap: () => context.push(VideoRoutes.list),
+        ),
+        ListTile(
+          leading: const Icon(Icons.forum_outlined),
+          title: const Text('Foro'),
+          onTap: () => context.push(ForumRoutes.list),
+        ),
+        ListTile(
+          leading: const Icon(Icons.qr_code_scanner),
+          title: const Text('Verificar factura (QR)'),
+          onTap: () => context.push(QrVerificationRoutes.scanner),
         ),
         ListTile(
           leading: const Icon(Icons.person_outline),
