@@ -76,9 +76,9 @@ class _VideosScreenState extends ConsumerState<VideosScreen> {
     } catch (error) {
       if (!mounted || requestId != _requestId) return;
       setState(() => _loadingMore = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ApiException.from(error).message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(ApiException.from(error).message)));
     }
   }
 
@@ -212,9 +212,7 @@ class _VideosScreenState extends ConsumerState<VideosScreen> {
       height: 180,
       width: double.infinity,
       color: scheme.surfaceContainerHighest,
-      child: const Center(
-        child: Icon(Icons.ondemand_video_outlined, size: 48),
-      ),
+      child: const Center(child: Icon(Icons.ondemand_video_outlined, size: 48)),
     );
   }
 

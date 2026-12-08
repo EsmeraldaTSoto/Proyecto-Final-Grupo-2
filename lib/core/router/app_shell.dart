@@ -3,6 +3,7 @@ import 'package:billify/features/auth/auth_routes.dart';
 import 'package:billify/features/invoicing/invoicing_routes.dart';
 import 'package:billify/features/news/news_routes.dart';
 import 'package:billify/features/products/products_routes.dart';
+import 'package:billify/features/videos/videos_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -89,6 +90,11 @@ class MoreScreen extends ConsumerWidget {
           leading: const Icon(Icons.newspaper_outlined),
           title: const Text('Noticias'),
           onTap: () => context.push(NewsRoutes.list),
+        ),
+        ListTile(
+          leading: const Icon(Icons.play_circle_outline),
+          title: const Text('Videos'),
+          onTap: () => context.push(VideoRoutes.list),
         ),
         ListTile(
           leading: const Icon(Icons.person_outline),
