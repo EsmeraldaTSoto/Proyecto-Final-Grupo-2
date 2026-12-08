@@ -102,4 +102,32 @@ void main() {
       InvoicesRepository.maxPageSize,
     );
   });
+
+  test('el mapa no pasa del tope de páginas aunque haya más facturas', () async {
+    var requests = 0;
+    final adapter = FakeAdapter((options) {
+      requests++;
+      final page = options.queryParameters['pagina'] as int;
+      return jsonResponse({
+        'ok': true,
+        'total': 1000,
+        'facturas': [
+          for (var i = 0; i < InvoicesRepository.maxPageSize; i++)
+            invoiceJson('$page-$i'),
+        ],
+      }, 200);
+    });
+
+    final invoices = await build(adapter).listWithLocation();
+
+    expect(requests, InvoicesRepository.maxMapPages);
+    expect(
+      invoices,
+      hasLength(InvoicesRepository.maxMapPages * InvoicesRepository.maxPageSize),
+    );
+    expect(
+      adapter.lastRequest?.queryParameters['pagina'],
+      InvoicesRepository.maxMapPages,
+    );
+  });
 }

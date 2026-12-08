@@ -40,10 +40,48 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
   /// Sirve para descartar respuestas de una carga anterior.
   int _requestId = 0;
 
+  /// La pestaña vive en un IndexedStack y no se reconstruye al volver a
+  /// ella, así que se escucha el router para recargar al regresar (por
+  /// ejemplo, después de emitir una factura en la pestaña "Emitir").
+  GoRouter? _router;
+  String _lastPath = InvoiceRoutes.list;
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final router = GoRouter.maybeOf(context);
+    if (identical(router, _router)) return;
+    _router?.routerDelegate.removeListener(_onRouteChanged);
+    _router = router;
+    router?.routerDelegate.addListener(_onRouteChanged);
+  }
+
+  @override
+  void dispose() {
+    _router?.routerDelegate.removeListener(_onRouteChanged);
+    super.dispose();
+  }
+
+  void _onRouteChanged() {
+    final router = _router;
+    if (router == null) return;
+    final path = router.routerDelegate.currentConfiguration.uri.path;
+    // Solo al llegar desde otra pestaña; del detalle o del mapa no hace
+    // falta (el detalle ya actualiza su factura al volver).
+    final cameFromOutside = !_lastPath.startsWith(InvoiceRoutes.list);
+    _lastPath = path;
+    if (path != InvoiceRoutes.list || !cameFromOutside) return;
+    // El router avisa en medio de la navegación: se recarga después del
+    // cuadro actual para no llamar a setState durante el build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_loading) _load(showSpinner: false);
+    });
   }
 
   Future<void> _load({bool showSpinner = true}) async {
