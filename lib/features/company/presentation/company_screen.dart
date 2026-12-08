@@ -402,6 +402,10 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9+()\s-]')),
+                  LengthLimitingTextInputFormatter(15),
+                ],
                 validator: _validatePhone,
                 decoration: const InputDecoration(
                   labelText: 'Teléfono (opcional)',
