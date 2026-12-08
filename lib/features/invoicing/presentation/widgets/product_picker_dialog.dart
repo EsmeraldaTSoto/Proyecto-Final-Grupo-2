@@ -19,8 +19,8 @@ class ProductPickerDialog extends ConsumerStatefulWidget {
 
 class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
   final _searchController = TextEditingController();
-  final _quantityController = TextEditingController(text: '1.0');
-  final _discountController = TextEditingController(text: '0.0');
+  final _quantityController = TextEditingController();
+  final _discountController = TextEditingController();
 
   List<Product> _products = [];
   Product? _selectedProduct;
@@ -85,8 +85,15 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
       _validationError = null;
     });
 
-    final rawQuantity = _quantityController.text.trim().replaceAll(',', '.');
-    final rawDiscount = _discountController.text.trim().replaceAll(',', '.');
+    final rawQuantityText = _quantityController.text.trim();
+    final rawDiscountText = _discountController.text.trim();
+
+    final rawQuantity = rawQuantityText.isEmpty
+        ? '1'
+        : rawQuantityText.replaceAll(',', '.');
+    final rawDiscount = rawDiscountText.isEmpty
+        ? '0'
+        : rawDiscountText.replaceAll(',', '.');
 
     final quantity = double.tryParse(rawQuantity);
     final discount = double.tryParse(rawDiscount);
@@ -253,6 +260,7 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
                         ),
                         decoration: const InputDecoration(
                           labelText: 'Cantidad',
+                          hintText: '1',
                           border: OutlineInputBorder(),
                         ),
                         onChanged: (_) {
@@ -271,6 +279,7 @@ class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
                         ),
                         decoration: const InputDecoration(
                           labelText: 'Descuento (RD\$)',
+                          hintText: '0',
                           border: OutlineInputBorder(),
                         ),
                         onChanged: (_) {
