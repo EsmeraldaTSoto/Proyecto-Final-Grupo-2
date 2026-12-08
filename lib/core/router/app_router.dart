@@ -1,21 +1,24 @@
 import 'package:billify/core/router/app_shell.dart';
 import 'package:billify/core/session/session_notifier.dart';
 import 'package:billify/core/widgets/loading_view.dart';
-import 'package:billify/core/widgets/placeholder_screen.dart';
 import 'package:billify/features/auth/auth_providers.dart';
 import 'package:billify/features/auth/auth_routes.dart';
 import 'package:billify/features/clients/presentation/clients_screen.dart';
+import 'package:billify/features/company/company_routes.dart';
+import 'package:billify/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:billify/features/invoices/invoices_routes.dart';
+import 'package:billify/features/invoices/presentation/invoices_screen.dart';
+import 'package:billify/features/invoicing/invoicing_routes.dart';
 import 'package:billify/features/news/news_routes.dart';
 import 'package:billify/features/products/products_routes.dart';
+import 'package:billify/features/videos/videos_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:billify/features/company/company_routes.dart';
 
 abstract final class AppRoutes {
   static const String splash = '/cargando';
   static const String home = AuthRoutes.afterAuth;
-  static const String invoicing = '/emitir';
   static const String invoices = '/facturas';
   static const String clients = '/clientes';
   static const String more = '/mas';
@@ -47,24 +50,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ...companyRoutes(),
       ...productRoutes(),
       ...newsRoutes(),
+      ...videoRoutes(),
+      ...invoiceRoutes(),
+      ...invoicingRoutes(),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
-          _branch(
-            AppRoutes.home,
-            const PlaceholderScreen(title: 'Inicio', owner: 'rol 5'),
-          ),
-          _branch(
-            AppRoutes.invoicing,
-            const PlaceholderScreen(
-              title: 'Emitir factura',
-              owner: 'roles 4 y 5',
-            ),
-          ),
-          _branch(
-            AppRoutes.invoices,
-            const PlaceholderScreen(title: 'Mis facturas', owner: 'rol 6'),
-          ),
+          _branch(AppRoutes.home, const DashboardScreen()),
+          _branch(AppRoutes.invoices, const InvoicesScreen()),
           _branch(AppRoutes.clients, const ClientsScreen()),
           _branch(AppRoutes.more, const MoreScreen()),
         ],

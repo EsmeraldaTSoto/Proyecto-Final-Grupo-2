@@ -14,31 +14,29 @@ class InvoicingRepository {
 
   Future<InvoiceEmissionResult> emitInvoice(InvoiceDraft draft) async {
     final response = await _dio.post(
-    ApiEndpoints.emitInvoice,
-    data: _buildPayload(draft),
+      ApiEndpoints.emitInvoice,
+      data: _buildPayload(draft),
     );
 
     final body = response.data ?? <String, dynamic>{};
     final data = body['factura'] is Map<String, dynamic>
         ? body['factura'] as Map<String, dynamic>
         : (body['data'] is Map<String, dynamic>
-        ? body['data'] as Map<String, dynamic>
-        : body);
+              ? body['data'] as Map<String, dynamic>
+              : body);
 
     return InvoiceEmissionResult.fromJson(data);
   }
 
   Future<InvoiceEmissionResult> checkInvoiceStatus(String invoiceId) async {
-    final response = await _dio.get(
-    '${ApiEndpoints.invoices}/$invoiceId',
-    );
+    final response = await _dio.get('${ApiEndpoints.invoices}/$invoiceId');
 
     final body = response.data ?? <String, dynamic>{};
     final data = body['factura'] is Map<String, dynamic>
         ? body['factura'] as Map<String, dynamic>
         : (body['data'] is Map<String, dynamic>
-        ? body['data'] as Map<String, dynamic>
-        : body);
+              ? body['data'] as Map<String, dynamic>
+              : body);
 
     return InvoiceEmissionResult.fromJson(data);
   }
@@ -66,5 +64,5 @@ class InvoicingRepository {
 }
 
 final invoicingRepositoryProvider = Provider<InvoicingRepository>(
-      (ref) => InvoicingRepository(ref.watch(dioProvider)),
+  (ref) => InvoicingRepository(ref.watch(dioProvider)),
 );

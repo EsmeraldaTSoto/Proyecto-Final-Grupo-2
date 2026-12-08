@@ -1,5 +1,6 @@
 import 'package:billify/core/router/app_router.dart';
 import 'package:billify/core/theme/app_theme.dart';
+import 'package:billify/core/theme/theme_mode.dart';
 import 'package:billify/features/auth/auth_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -12,7 +13,10 @@ Future<void> main() async {
   // La bandera ya está leída cuando el splash termina de leer el token: así
   // no se ve el inicio un instante antes de ir a cambiar la clave.
   final container = ProviderContainer();
-  await container.read(mustChangePasswordProvider.notifier).ready;
+  await Future.wait([
+    container.read(mustChangePasswordProvider.notifier).ready,
+    container.read(themeModeProvider.notifier).ready,
+  ]);
   runApp(
     UncontrolledProviderScope(container: container, child: const BillifyApp()),
   );
@@ -27,7 +31,7 @@ class BillifyApp extends ConsumerWidget {
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
-    themeMode: ThemeMode.system,
+    themeMode: ref.watch(themeModeProvider),
     locale: const Locale('es'),
     supportedLocales: const [Locale('es')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
