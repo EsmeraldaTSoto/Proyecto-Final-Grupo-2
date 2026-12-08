@@ -180,7 +180,7 @@ class InvoicingController extends Notifier<InvoicingEmissionState> {
     if (coords == null) {
       state = state.copyWith(
         status: InvoiceEmissionStatus.error,
-        errorMessage: 'Activa la ubicación',
+        errorMessage: 'No se pudo obtener la ubicación. Verifica que el GPS y los permisos estén activos.',
       );
       return;
     }

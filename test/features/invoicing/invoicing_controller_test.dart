@@ -113,7 +113,7 @@ void main() {
   );
 
   test(
-    'no emite si GPS devuelve null ("Activa la ubicación") y no consume cuota del límite',
+    'no emite si GPS devuelve null y no consume cuota del límite',
         () async {
       final fakeLocation = _FakeLocationService()..coordinates = null;
       final fakeRepo = _FakeInvoicingRepository();
@@ -133,7 +133,10 @@ void main() {
 
       expect(fakeRepo.emitCalls, 0);
       expect(errorState.status, InvoiceEmissionStatus.error);
-      expect(errorState.errorMessage, 'Activa la ubicación');
+      expect(
+        errorState.errorMessage,
+        'No se pudo obtener la ubicación. Verifica que el GPS y los permisos estén activos.',
+      );
 
       // Al activar ubicación, aún conserva las 10 emisiones completas de la ventana.
       fakeLocation.coordinates = const GeoCoordinates(
