@@ -1,4 +1,4 @@
-// Elian M. Ramirez Luciano 2019-7587
+﻿// Elian M. Ramirez Luciano 2019-7587
 import 'package:billify/features/videos/domain/video_item.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -22,7 +22,10 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     super.initState();
     final videoId = widget.video.youtubeId;
     if (videoId != null) {
-      _controller = YoutubePlayerController.fromVideoId(videoId: videoId);
+      _controller = YoutubePlayerController.fromVideoId(
+        videoId: videoId,
+        autoPlay: false,
+      );
     }
   }
 
@@ -77,8 +80,9 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
                       Text(
                         [
                           if (date != null)
-                            MaterialLocalizations.of(context)
-                                .formatMediumDate(date),
+                            MaterialLocalizations.of(
+                              context,
+                            ).formatMediumDate(date),
                           if (video.duration.isNotEmpty) video.duration,
                         ].join(' · '),
                         style: textTheme.bodySmall,

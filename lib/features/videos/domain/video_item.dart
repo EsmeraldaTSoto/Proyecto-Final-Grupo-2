@@ -1,5 +1,4 @@
-// Elian M. Ramirez Luciano 2019-7587
-import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+﻿// Elian M. Ramirez Luciano 2019-7587
 
 /// Video tutorial o informativo de GET /videos.
 class VideoItem {
@@ -24,16 +23,12 @@ class VideoItem {
 
     final url = pickString(['url', 'video_url', 'enlace', 'youtube_url']);
     final rawThumb = pickString(['miniatura', 'imagen', 'thumbnail']);
-    final ytId = url.isEmpty
-        ? null
-        : YoutubePlayerController.convertUrlToId(url);
+    final ytId = extractYoutubeId(url);
 
     // Si el API no envía miniatura y es un enlace de YouTube, usa la oficial.
     final resolvedThumb = rawThumb.isNotEmpty
         ? rawThumb
-        : (ytId != null
-              ? 'https://img.youtube.com/vi/$ytId/hqdefault.jpg'
-              : null);
+        : (ytId != null ? 'https://img.youtube.com/vi/$ytId/hqdefault.jpg' : null);
 
     return VideoItem(
       id: int.tryParse('${json['id']}') ?? 0,
@@ -56,7 +51,42 @@ class VideoItem {
   final String duration;
   final DateTime? publishedAt;
 
-  String? get youtubeId => videoUrl.isEmpty
-      ? null
-      : YoutubePlayerController.convertUrlToId(videoUrl);
+  String? get youtubeId => extractYoutubeId(videoUrl);
+
+  /// Extrae el ID de 11 caracteres de enlaces youtube.com o youtu.be.
+  static String? extractYoutubeId(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return null;
+
+    final idPattern = RegExp(r'^[a-zA-Z0-9_-]{11}$');
+    if (idPattern.hasMatch(trimmed)) return trimmed;
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !uri.hasScheme) return null;
+
+    final host = uri.host.toLowerCase();
+    String? candidate;
+
+    if (host == 'youtu.be' || host.endsWith('.youtu.be')) {
+      if (uri.pathSegments.isNotEmpty) {
+        candidate = uri.pathSegments.first;
+      }
+    } else if (host == 'youtube.com' ||
+        host.endsWith('.youtube.com') ||
+        host == 'youtube-nocookie.com' ||
+        host.endsWith('.youtube-nocookie.com')) {
+      if (uri.path == '/watch') {
+        candidate = uri.queryParameters['v'];
+      } else if (uri.pathSegments.length >= 2 &&
+          const {'embed', 'shorts', 'v', 'live'}
+              .contains(uri.pathSegments.first)) {
+        candidate = uri.pathSegments[1];
+      }
+    }
+
+    if (candidate != null && idPattern.hasMatch(candidate)) {
+      return candidate;
+    }
+    return null;
+  }
 }
