@@ -1,4 +1,4 @@
-// Elian M. Ramirez Luciano 2019-7587
+﻿// Elian M. Ramirez Luciano 2019-7587
 
 /// Respuesta dentro de una pregunta del foro.
 class ForumReply {
@@ -11,7 +11,7 @@ class ForumReply {
 
   factory ForumReply.fromJson(Map<String, dynamic> json) {
     return ForumReply(
-      id: int.tryParse('${json['id']}') ?? 0,
+      id: json['id']?.toString() ?? '',
       content:
           json['contenido']?.toString() ??
           json['respuesta']?.toString() ??
@@ -23,7 +23,7 @@ class ForumReply {
     );
   }
 
-  final int id;
+  final String id;
   final String content;
   final String author;
   final DateTime? createdAt;
@@ -57,7 +57,7 @@ class ForumPost {
         parsedReplies.length;
 
     return ForumPost(
-      id: int.tryParse('${json['id']}') ?? 0,
+      id: json['id']?.toString() ?? '',
       title: json['titulo']?.toString() ?? '',
       content:
           json['contenido']?.toString() ??
@@ -72,7 +72,7 @@ class ForumPost {
     );
   }
 
-  final int id;
+  final String id;
   final String title;
   final String content;
   final String author;

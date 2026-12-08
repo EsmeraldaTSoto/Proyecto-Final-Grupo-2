@@ -1,4 +1,4 @@
-// Elian M. Ramirez Luciano 2019-7587
+﻿// Elian M. Ramirez Luciano 2019-7587
 import 'package:billify/core/config/api_endpoints.dart';
 import 'package:billify/core/network/api_client.dart';
 import 'package:billify/features/forum/domain/forum_post.dart';
@@ -55,9 +55,10 @@ class ForumRepository {
     );
   }
 
-  Future<ForumPost> detail(int id) async {
+  Future<ForumPost> detail(String id) async {
+    final encodedId = Uri.encodeComponent(id);
     final response = await _dio.get<dynamic>(
-      '${ApiEndpoints.forumPosts}/$id',
+      '${ApiEndpoints.forumPosts}/$encodedId',
     );
     final raw = response.data;
     if (raw is Map<String, dynamic>) {
@@ -81,9 +82,10 @@ class ForumRepository {
     await _dio.post<dynamic>(ApiEndpoints.forumPosts, data: input.toJson());
   }
 
-  Future<void> createReply(int postId, String content) async {
+  Future<void> createReply(String postId, String content) async {
+    final encodedId = Uri.encodeComponent(postId);
     await _dio.post<dynamic>(
-      '${ApiEndpoints.forumPosts}/$postId/respuestas',
+      '${ApiEndpoints.forumPosts}/$encodedId/respuestas',
       data: {'contenido': content.trim()},
     );
   }

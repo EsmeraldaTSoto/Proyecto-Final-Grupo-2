@@ -35,9 +35,9 @@ ResponseBody _jsonResponse(Object data, [int statusCode = 200]) {
 
 void main() {
   group('Modelos de Foro', () {
-    test('ForumPost.fromJson parsea pregunta, autor anidado y respuestas', () {
+    test('ForumPost.fromJson parsea IDs numericos o de texto y respuestas', () {
       final post = ForumPost.fromJson({
-        'id': 12,
+        'id': 'preg-12',
         'titulo': 'Como configurar certificado digital?',
         'contenido': 'Necesito ayuda con el archivo .p12',
         'usuario': {'nombre': 'Elian Ramirez'},
@@ -51,10 +51,11 @@ void main() {
         ],
       });
 
-      expect(post.id, 12);
+      expect(post.id, 'preg-12');
       expect(post.title, 'Como configurar certificado digital?');
       expect(post.author, 'Elian Ramirez');
       expect(post.repliesCount, 1);
+      expect(post.replies.first.id, '3');
       expect(post.replies.first.author, 'Ana Santana');
     });
 
@@ -98,7 +99,7 @@ void main() {
 
       expect(page.total, 1);
       expect(page.posts.length, 1);
-      expect(page.posts.first.id, 5);
+      expect(page.posts.first.id, '5');
       expect(page.posts.first.repliesCount, 4);
     });
 
@@ -120,9 +121,9 @@ void main() {
       });
 
       final repo = ForumRepository(dio);
-      final post = await repo.detail(8);
+      final post = await repo.detail('8');
 
-      expect(post.id, 8);
+      expect(post.id, '8');
       expect(post.replies.length, 2);
       expect(post.repliesCount, 2);
     });
@@ -143,7 +144,7 @@ void main() {
       await repo.createPost(
         const ForumPostInput(title: 'Nueva duda', content: 'Cuerpo consulta'),
       );
-      await repo.createReply(15, '  Respuesta util  ');
+      await repo.createReply('15', '  Respuesta util  ');
 
       expect(sentPayloads[0]['path'], '/foro/preguntas');
       expect(sentPayloads[0]['data'], {
