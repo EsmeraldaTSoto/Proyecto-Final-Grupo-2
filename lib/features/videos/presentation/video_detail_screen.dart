@@ -1,4 +1,4 @@
-// Elian M. Ramirez Luciano 2019-7587
+﻿// Elian M. Ramirez Luciano 2019-7587
 import 'package:billify/features/videos/domain/video_item.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -22,16 +22,16 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     super.initState();
     final videoId = widget.video.youtubeId;
     if (videoId != null) {
-      _controller = YoutubePlayerController(
-        initialVideoId: videoId,
-        flags: const YoutubePlayerFlags(autoPlay: false),
+      _controller = YoutubePlayerController.fromVideoId(
+        videoId: videoId,
+        autoPlay: false,
       );
     }
   }
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _controller?.close();
     super.dispose();
   }
 
@@ -66,10 +66,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (controller != null)
-                YoutubePlayer(
-                  controller: controller,
-                  showVideoProgressIndicator: true,
-                )
+                YoutubePlayer(controller: controller)
               else
                 _buildFallbackBanner(context),
               Padding(
