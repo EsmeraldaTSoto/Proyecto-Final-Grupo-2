@@ -111,7 +111,12 @@ void main() {
       (_) => _json({
         'ok': true,
         'borradores': [
-          {'id': 'b1', 'nombre': 'Pedido', 'completo': false},
+          {
+            'id': 'b1',
+            'nombre': 'Pedido',
+            'completo': false,
+            'error_calculo': 'Falta el tipo de comprobante',
+          },
         ],
       }),
     );
@@ -120,6 +125,7 @@ void main() {
 
     expect(drafts.single.name, 'Pedido');
     expect(drafts.single.complete, isFalse);
+    expect(drafts.single.calculationError, 'Falta el tipo de comprobante');
   });
 
   test('proformaPdf descarga los bytes del PDF', () async {

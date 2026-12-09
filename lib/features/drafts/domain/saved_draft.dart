@@ -14,6 +14,7 @@ class SavedDraft {
     this.notes = '',
     this.total,
     this.complete = false,
+    this.calculationError,
     this.updatedAt,
   });
 
@@ -48,6 +49,7 @@ class SavedDraft {
       notes: '${json['notas'] ?? ''}',
       total: double.tryParse('${json['total']}'),
       complete: json['completo'] == true,
+      calculationError: json['error_calculo']?.toString(),
       updatedAt: DateTime.tryParse(
         '${json['actualizado'] ?? json['creado'] ?? ''}',
       ),
@@ -78,6 +80,9 @@ class SavedDraft {
   final String notes;
   final double? total;
   final bool complete;
+
+  /// Por qué el API no pudo calcularlo (`error_calculo`), si está incompleto.
+  final String? calculationError;
   final DateTime? updatedAt;
 
   InvoiceDraft toInvoiceDraft() => InvoiceDraft(

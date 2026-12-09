@@ -161,7 +161,10 @@ class _DraftsScreenState extends ConsumerState<DraftsScreen> {
     final details = [
       if (draft.total != null) formatMoney(draft.total!),
       '${draft.items.length} ${draft.items.length == 1 ? 'item' : 'items'}',
-      if (!draft.complete) 'Incompleto',
+      if (!draft.complete)
+        draft.calculationError?.isNotEmpty == true
+            ? 'Incompleto: ${draft.calculationError}'
+            : 'Incompleto',
       if (date != null)
         MaterialLocalizations.of(context).formatShortDate(date.toLocal()),
     ];

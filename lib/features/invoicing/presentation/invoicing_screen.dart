@@ -2,6 +2,7 @@ import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/features/clients/domain/client.dart';
 import 'package:billify/features/drafts/data/drafts_repository.dart';
 import 'package:billify/features/drafts/domain/saved_draft.dart';
+import 'package:billify/features/drafts/presentation/draft_name_dialog.dart';
 import 'package:billify/features/invoicing/data/invoicing_repository.dart';
 import 'package:billify/features/invoicing/domain/invoice_calculation.dart';
 import 'package:billify/features/invoicing/presentation/widgets/calculation_confirm_dialog.dart';
@@ -50,35 +51,14 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
   }
 
   Future<void> _saveDraft() async {
-    final nameController = TextEditingController(
-      text: _draftName.isNotEmpty
-          ? _draftName
-          : 'Borrador ${MaterialLocalizations.of(context).formatShortDate(DateTime.now())}',
-    );
     final name = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Guardar borrador'),
-        content: TextField(
-          controller: nameController,
-          autofocus: true,
-          maxLength: 80,
-          decoration: const InputDecoration(labelText: 'Nombre'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(context).pop(nameController.text.trim()),
-            child: const Text('Guardar'),
-          ),
-        ],
+      builder: (_) => DraftNameDialog(
+        initialName: _draftName.isNotEmpty
+            ? _draftName
+            : 'Borrador ${MaterialLocalizations.of(context).formatShortDate(DateTime.now())}',
       ),
     );
-    nameController.dispose();
     if (name == null || name.isEmpty || !mounted) return;
 
     setState(() => _savingDraft = true);
