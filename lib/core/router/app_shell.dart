@@ -41,84 +41,127 @@ class AppShell extends StatelessWidget {
   );
 }
 
-/// Pestaña "Más": enlaces a los módulos que no tienen pestaña propia.
+/// Pestaña "Más": todos los módulos agrupados por sección.
 /// Cada rol agrega aquí su entrada cuando su pantalla esté en `main`.
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('Más')),
-    body: ListView(
-      children: [
-        ListTile(
-          leading: const Icon(Icons.dark_mode_outlined),
-          title: const Text('Tema'),
-          trailing: SegmentedButton<ThemeMode>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(
-                value: ThemeMode.system,
-                icon: Icon(Icons.brightness_auto_outlined),
-                tooltip: 'Como el teléfono',
-              ),
-              ButtonSegment(
-                value: ThemeMode.light,
-                icon: Icon(Icons.light_mode_outlined),
-                tooltip: 'Claro',
-              ),
-              ButtonSegment(
-                value: ThemeMode.dark,
-                icon: Icon(Icons.dark_mode_outlined),
-                tooltip: 'Oscuro',
-              ),
-            ],
-            selected: {ref.watch(themeModeProvider)},
-            onSelectionChanged: (selection) =>
-                ref.read(themeModeProvider.notifier).setMode(selection.first),
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Inicio, Facturas y Clientes son pestañas: se cambia de pestaña.
+    void goTab(int index) =>
+        StatefulNavigationShell.of(context).goBranch(index);
+    void open(String location) => context.push(location);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Más')),
+      body: ListView(
+        children: [
+          const _SectionHeader('Principal'),
+          _MoreTile(Icons.home_outlined, 'Inicio', () => goTab(0)),
+          _MoreTile(Icons.receipt_long_outlined, 'Facturas', () => goTab(1)),
+          _MoreTile(
+            Icons.add_box_outlined,
+            'Nueva factura',
+            () => open(InvoicingRoutes.emit),
           ),
+          _MoreTile(Icons.people_outline, 'Clientes', () => goTab(2)),
+          _MoreTile(
+            Icons.inventory_2_outlined,
+            'Productos y servicios',
+            () => open(ProductRoutes.list),
+          ),
+          const _SectionHeader('Contenido'),
+          _MoreTile(
+            Icons.newspaper_outlined,
+            'Noticias e-CF',
+            () => open(NewsRoutes.list),
+          ),
+          _MoreTile(
+            Icons.play_circle_outline,
+            'Videos',
+            () => open(VideoRoutes.list),
+          ),
+          _MoreTile(Icons.forum_outlined, 'Foro', () => open(ForumRoutes.list)),
+          const _SectionHeader('Herramientas'),
+          _MoreTile(
+            Icons.qr_code_scanner,
+            'Verificar factura (QR)',
+            () => open(QrVerificationRoutes.scanner),
+          ),
+          const _SectionHeader('Cuenta'),
+          ListTile(
+            leading: const Icon(Icons.dark_mode_outlined),
+            title: const Text('Tema'),
+            trailing: SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  icon: Icon(Icons.brightness_auto_outlined),
+                  tooltip: 'Como el teléfono',
+                ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  icon: Icon(Icons.light_mode_outlined),
+                  tooltip: 'Claro',
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  icon: Icon(Icons.dark_mode_outlined),
+                  tooltip: 'Oscuro',
+                ),
+              ],
+              selected: {ref.watch(themeModeProvider)},
+              onSelectionChanged: (selection) =>
+                  ref.read(themeModeProvider.notifier).setMode(selection.first),
+            ),
+          ),
+          _MoreTile(
+            Icons.person_outline,
+            'Mi perfil',
+            () => open(AuthRoutes.profile),
+          ),
+          _MoreTile(
+            Icons.business_outlined,
+            'Mi empresa',
+            () => open(CompanyRoutes.company),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+      child: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.primary,
+          fontWeight: FontWeight.bold,
         ),
-        ListTile(
-          leading: const Icon(Icons.add_box_outlined),
-          title: const Text('Emitir factura'),
-          onTap: () => context.push(InvoicingRoutes.emit),
-        ),
-        ListTile(
-          leading: const Icon(Icons.inventory_2_outlined),
-          title: const Text('Productos y servicios'),
-          onTap: () => context.push(ProductRoutes.list),
-        ),
-        ListTile(
-          leading: const Icon(Icons.newspaper_outlined),
-          title: const Text('Noticias'),
-          onTap: () => context.push(NewsRoutes.list),
-        ),
-        ListTile(
-          leading: const Icon(Icons.play_circle_outline),
-          title: const Text('Videos'),
-          onTap: () => context.push(VideoRoutes.list),
-        ),
-        ListTile(
-          leading: const Icon(Icons.forum_outlined),
-          title: const Text('Foro'),
-          onTap: () => context.push(ForumRoutes.list),
-        ),
-        ListTile(
-          leading: const Icon(Icons.qr_code_scanner),
-          title: const Text('Verificar factura (QR)'),
-          onTap: () => context.push(QrVerificationRoutes.scanner),
-        ),
-        ListTile(
-          leading: const Icon(Icons.person_outline),
-          title: const Text('Mi perfil'),
-          onTap: () => context.push(AuthRoutes.profile),
-        ),
-        ListTile(
-          leading: const Icon(Icons.business_outlined),
-          title: const Text('Mi empresa'),
-          onTap: () => context.push(CompanyRoutes.company),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
+}
+
+class _MoreTile extends StatelessWidget {
+  const _MoreTile(this.icon, this.title, this.onTap);
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) =>
+      ListTile(leading: Icon(icon), title: Text(title), onTap: onTap);
 }
