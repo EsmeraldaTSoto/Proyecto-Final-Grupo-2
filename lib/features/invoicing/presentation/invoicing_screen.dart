@@ -1,5 +1,7 @@
 import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/features/clients/domain/client.dart';
+import 'package:billify/features/drafts/data/drafts_repository.dart';
+import 'package:billify/features/drafts/domain/saved_draft.dart';
 import 'package:billify/features/invoicing/data/invoicing_repository.dart';
 import 'package:billify/features/invoicing/domain/invoice_calculation.dart';
 import 'package:billify/features/invoicing/presentation/widgets/calculation_confirm_dialog.dart';
@@ -16,7 +18,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Pantalla principal del flujo de emisión de facturas electrónicas (Rol 4).
 class InvoicingScreen extends ConsumerStatefulWidget {
-  const InvoicingScreen({super.key});
+  const InvoicingScreen({this.resume, super.key});
+
+  /// Borrador a retomar (llega como `extra` de la ruta).
+  final SavedDraft? resume;
 
   @override
   ConsumerState<InvoicingScreen> createState() => _InvoicingScreenState();
@@ -26,6 +31,84 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
   InvoiceDraft _draft = const InvoiceDraft();
   final _notesController = TextEditingController();
   bool _calculating = false;
+  bool _savingDraft = false;
+
+  /// Id y nombre del borrador abierto; null si la factura es nueva.
+  String? _draftId;
+  String _draftName = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final resume = widget.resume;
+    if (resume != null) {
+      _draft = resume.toInvoiceDraft();
+      _notesController.text = resume.notes;
+      _draftId = resume.id;
+      _draftName = resume.name;
+    }
+  }
+
+  Future<void> _saveDraft() async {
+    final nameController = TextEditingController(
+      text: _draftName.isNotEmpty
+          ? _draftName
+          : 'Borrador ${MaterialLocalizations.of(context).formatShortDate(DateTime.now())}',
+    );
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Guardar borrador'),
+        content: TextField(
+          controller: nameController,
+          autofocus: true,
+          maxLength: 80,
+          decoration: const InputDecoration(labelText: 'Nombre'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(context).pop(nameController.text.trim()),
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
+    nameController.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+
+    setState(() => _savingDraft = true);
+    try {
+      final id = await ref
+          .read(draftsRepositoryProvider)
+          .save(
+            _draft.copyWith(notes: _notesController.text.trim()),
+            name,
+            id: _draftId,
+          );
+      if (!mounted) return;
+      setState(() {
+        _draftId = id.isEmpty ? _draftId : id;
+        _draftName = name;
+      });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Borrador guardado.')));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ApiException.from(error).message),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _savingDraft = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -101,6 +184,8 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
     setState(() {
       _draft = const InvoiceDraft();
       _notesController.clear();
+      _draftId = null;
+      _draftName = '';
     });
   }
 
@@ -178,10 +263,30 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
     final theme = Theme.of(context);
     final emissionState = ref.watch(invoicingControllerProvider);
 
+    // Si se emitió un borrador retomado y la DGII lo aceptó, ya no hace falta.
+    ref.listen(invoicingControllerProvider, (previous, next) {
+      final draftId = _draftId;
+      if (draftId == null ||
+          next.status != InvoiceEmissionStatus.accepted ||
+          previous?.status == InvoiceEmissionStatus.accepted) {
+        return;
+      }
+      _draftId = null;
+      ref.read(draftsRepositoryProvider).delete(draftId).ignore();
+    });
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Emitir Factura (e-CF)'),
         actions: [
+          if (_draft.items.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.save_outlined),
+              tooltip: 'Guardar borrador',
+              onPressed: _savingDraft || emissionState.isBusy
+                  ? null
+                  : _saveDraft,
+            ),
           if (_draft.items.isNotEmpty || _draft.client != null)
             IconButton(
               icon: const Icon(Icons.refresh),

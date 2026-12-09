@@ -2,6 +2,7 @@ import 'package:billify/core/theme/theme_mode.dart';
 import 'package:billify/features/auth/auth_routes.dart';
 import 'package:billify/features/invoicing/invoicing_routes.dart';
 import 'package:billify/features/news/news_routes.dart';
+import 'package:billify/features/drafts/drafts_routes.dart';
 import 'package:billify/features/exchange_rates/exchange_rates_routes.dart';
 import 'package:billify/features/forum/forum_routes.dart';
 import 'package:billify/features/products/products_routes.dart';
@@ -65,6 +66,11 @@ class MoreScreen extends ConsumerWidget {
             Icons.add_box_outlined,
             'Nueva factura',
             () => open(InvoicingRoutes.emit),
+          ),
+          _MoreTile(
+            Icons.edit_note_outlined,
+            'Borradores',
+            () => open(DraftsRoutes.list),
           ),
           _MoreTile(Icons.people_outline, 'Clientes', () => goTab(2)),
           _MoreTile(
