@@ -5,12 +5,24 @@ import 'package:billify/features/products/domain/product.dart';
 // Tipos de comprobante fiscal electrónico (e-CF) soportados.
 enum InvoiceType {
   creditoFiscal(31, 'E31 - Crédito Fiscal'),
-  consumo(32, 'E32 - Consumo');
+  consumo(32, 'E32 - Consumo'),
+  regimenEspecial(44, 'E44 - Regímenes Especiales'),
+  gubernamental(45, 'E45 - Gubernamental');
 
   const InvoiceType(this.code, this.label);
 
   final int code;
   final String label;
+
+  /// 31, 44 y 45 exigen un receptor con RNC.
+  bool get requiresRnc => this != consumo;
+
+  /// El 44 (zona franca y regímenes especiales) se emite exento de ITBIS.
+  bool get isItbisExempt => this == regimenEspecial;
+
+  /// POST /facturas/calcular solo acepta 31 y 32; 44 y 45 siguen las reglas
+  /// del 31 (receptor con RNC).
+  String get calculationCode => this == consumo ? '32' : '31';
 }
 
 // Estados del ciclo de emisión y polling ante la DGII.
@@ -91,7 +103,10 @@ class InvoiceDraft {
 
   // Resumen completo calculado por InvoiceTotalsCalculator.
   InvoiceTotalsSummary get totalsSummary =>
-      InvoiceTotalsCalculator.calculate(items);
+      InvoiceTotalsCalculator.calculate(
+        items,
+        itbisExempt: type.isItbisExempt,
+      );
 
   // Desglose de ITBIS agrupado por tasa (18, 16, 0).
   Map<int, double> get itbisByRate => totalsSummary.itbisByRate;
@@ -118,10 +133,11 @@ class InvoiceDraft {
   // Indica si la factura cumple los requisitos mínimos para emitirse.
   bool get isReadyToEmit {
     if (items.isEmpty || hasMissingItbis) return false;
-    if (type == InvoiceType.creditoFiscal) {
-      return client != null && client!.hasValidRnc;
-    }
-    return true;
+    if (!type.requiresRnc) return true;
+    if (client == null || !client!.hasValidRnc) return false;
+    // 45 Gubernamental: el RNC de una entidad del Estado empieza con 4.
+    return type != InvoiceType.gubernamental ||
+        Client.normalizeRnc(client!.rnc!).startsWith('4');
   }
 
   InvoiceDraft copyWith({

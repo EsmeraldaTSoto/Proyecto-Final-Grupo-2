@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:billify/features/clients/domain/client.dart';
 import 'package:billify/features/invoicing/data/invoicing_repository.dart';
 import 'package:billify/features/invoicing/domain/invoice_draft.dart';
 import 'package:billify/features/products/domain/product.dart';
@@ -121,5 +122,48 @@ void main() {
     final calc = await repo.calculate(draft);
 
     expect(calc.validForEmission, isFalse);
+  });
+
+  test('tipo 44 envia ITBIS 0 y calcula como 31', () async {
+    final repo = _repo((options) {
+      final body = options.data as Map<String, dynamic>;
+      expect(body['tipo_ecf'], '31');
+      expect((body['items'] as List).single['tasa_itbis'], 0);
+      return _json({
+        'ok': true,
+        'calculo': {'total': 190},
+      });
+    });
+
+    await repo.calculate(draft.copyWith(type: InvoiceType.regimenEspecial));
+  });
+
+  test('tipo 44 suma ITBIS 0 y el 45 exige RNC que empiece con 4', () {
+    const client = Client(id: 'c1', name: 'Empresa', rnc: '131880681');
+    const state = Client(id: 'c2', name: 'Ministerio', rnc: '401000000');
+    final exempt = draft.copyWith(
+      type: InvoiceType.regimenEspecial,
+      client: client,
+    );
+
+    expect(exempt.totalItbis, 0);
+    expect(exempt.total, 190);
+    expect(exempt.isReadyToEmit, isTrue);
+    expect(
+      draft
+          .copyWith(type: InvoiceType.gubernamental, client: client)
+          .isReadyToEmit,
+      isFalse,
+    );
+    expect(
+      draft
+          .copyWith(type: InvoiceType.gubernamental, client: state)
+          .isReadyToEmit,
+      isTrue,
+    );
+    expect(
+      draft.copyWith(type: InvoiceType.regimenEspecial).isReadyToEmit,
+      isFalse,
+    );
   });
 }

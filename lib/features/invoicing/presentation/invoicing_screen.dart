@@ -209,12 +209,13 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
       return;
     }
 
-    if (_draft.type == InvoiceType.creditoFiscal &&
-        (_draft.client == null || !_draft.client!.hasValidRnc)) {
+    if (_draft.type.requiresRnc && !_draft.isReadyToEmit) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'La factura e-CF Tipo 31 (Crédito Fiscal) requiere un cliente con RNC/Cédula válido.',
+            _draft.type == InvoiceType.gubernamental
+                ? 'La factura e-CF Tipo 45 (Gubernamental) requiere un cliente con RNC de entidad del Estado (empieza con 4).'
+                : 'La factura e-CF Tipo ${_draft.type.code} requiere un cliente con RNC/Cédula válido.',
           ),
           backgroundColor: Colors.red,
         ),
@@ -309,21 +310,25 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            SegmentedButton<InvoiceType>(
-              segments: const [
-                ButtonSegment(
-                  value: InvoiceType.consumo,
-                  label: Text('e-CF 32 (Consumo)'),
-                  icon: Icon(Icons.receipt_long),
+            DropdownButtonFormField<InvoiceType>(
+              // La clave cambia con el tipo para reflejar Limpiar y Retomar.
+              key: ValueKey(_draft.type),
+              initialValue: _draft.type,
+              decoration: InputDecoration(
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                ButtonSegment(
-                  value: InvoiceType.creditoFiscal,
-                  label: Text('e-CF 31 (Crédito Fiscal)'),
-                  icon: Icon(Icons.business),
-                ),
+                helperText: _draft.type.isItbisExempt
+                    ? 'Exento de ITBIS: se emite al 0 %.'
+                    : null,
+              ),
+              items: [
+                for (final type in InvoiceType.values)
+                  DropdownMenuItem(value: type, child: Text(type.label)),
               ],
-              selected: {_draft.type},
-              onSelectionChanged: (set) => _updateType(set.first),
+              onChanged: (type) {
+                if (type != null) _updateType(type);
+              },
             ),
             const SizedBox(height: 16),
 
@@ -338,7 +343,7 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
             const SizedBox(height: 8),
             ClientSelectorTile(
               selectedClient: _draft.client,
-              isRequired: _draft.type == InvoiceType.creditoFiscal,
+              isRequired: _draft.type.requiresRnc,
               onClientSelected: _selectClient,
               onClientCleared: _clearClient,
             ),

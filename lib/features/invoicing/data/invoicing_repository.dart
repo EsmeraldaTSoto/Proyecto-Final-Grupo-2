@@ -48,7 +48,8 @@ class InvoicingRepository {
     final payload = _buildPayload(draft)
       ..remove('latitud')
       ..remove('longitud')
-      ..remove('notas');
+      ..remove('notas')
+      ..['tipo_ecf'] = draft.type.calculationCode;
     final response = await _dio.post<Map<String, dynamic>>(
       ApiEndpoints.calculateInvoice,
       data: payload,
@@ -61,7 +62,7 @@ class InvoicingRepository {
 
   Map<String, dynamic> _buildPayload(InvoiceDraft draft) {
     return {
-      'tipo_ecf': draft.type.code,
+      'tipo_ecf': '${draft.type.code}',
       if (draft.client != null) 'cliente_id': draft.client!.id,
       if (draft.client?.rnc != null) 'rnc_receptor': draft.client!.rnc,
       if (draft.notes.trim().isNotEmpty) 'notas': draft.notes.trim(),
@@ -74,7 +75,7 @@ class InvoicingRepository {
             'cantidad': item.quantity,
             'precio_unitario': item.unitPrice,
             if (item.discount > 0) 'descuento': item.discount,
-            'tasa_itbis': item.product.itbisRate,
+            'tasa_itbis': draft.type.isItbisExempt ? 0 : item.product.itbisRate,
           },
       ],
     };

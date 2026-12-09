@@ -1,5 +1,4 @@
 import 'package:billify/features/invoicing/domain/invoice_draft.dart';
-import 'package:billify/features/invoicing/domain/invoice_totals_calculator.dart';
 import 'package:flutter/material.dart';
 
 /// Card de resumen financiero que desglosa Subtotal, Descuentos, ITBIS por tasa y Total general.
@@ -11,7 +10,7 @@ class InvoiceSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final summary = InvoiceTotalsCalculator.calculate(draft.items);
+    final summary = draft.totalsSummary;
     final hasDiscount = summary.totalDiscount > 0;
     final grossSubtotal = summary.subtotal + summary.totalDiscount;
 
