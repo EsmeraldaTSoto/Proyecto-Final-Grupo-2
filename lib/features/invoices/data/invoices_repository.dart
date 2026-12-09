@@ -88,6 +88,15 @@ class InvoicesRepository {
     return InvoiceShareLink.fromJson(response.data!);
   }
 
+  /// PDF de la factura (GET /facturas/{id}/pdf, con token).
+  Future<Uint8List> pdf(String id) async {
+    final response = await _dio.get<List<int>>(
+      '${ApiEndpoints.invoices}/$id/pdf',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(response.data ?? const []);
+  }
+
   /// Emite una nota de débito (e-CF 33) y devuelve el id de la nota.
   Future<String> issueDebitNote(String id, Map<String, dynamic> body) async {
     final response = await _dio.post<Map<String, dynamic>>(

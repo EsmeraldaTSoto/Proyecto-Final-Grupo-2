@@ -4,6 +4,7 @@ import 'package:billify/core/widgets/error_view.dart';
 import 'package:billify/core/widgets/loading_view.dart';
 import 'package:billify/features/drafts/data/drafts_repository.dart';
 import 'package:billify/features/drafts/domain/saved_draft.dart';
+import 'package:billify/features/invoices/presentation/pdf_viewer_screen.dart';
 import 'package:billify/features/invoicing/invoicing_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,23 +51,34 @@ class _DraftsScreenState extends ConsumerState<DraftsScreen> {
     if (mounted) _load();
   }
 
-  Future<void> _shareProforma(SavedDraft draft) async {
+  /// Abre la proforma en el visor; desde ahí se comparte o imprime.
+  Future<void> _openProforma(SavedDraft draft) async {
     setState(() => _busyId = draft.id);
     try {
       final bytes = await ref
           .read(draftsRepositoryProvider)
           .proformaPdf(draft.id);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(
-              bytes,
-              mimeType: 'application/pdf',
-              name: 'proforma.pdf',
+      if (!mounted) return;
+      setState(() => _busyId = null);
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfViewerScreen(
+            title: 'Proforma',
+            bytes: bytes,
+            onShare: () => SharePlus.instance.share(
+              ShareParams(
+                files: [
+                  XFile.fromData(
+                    bytes,
+                    mimeType: 'application/pdf',
+                    name: 'proforma.pdf',
+                  ),
+                ],
+                fileNameOverrides: ['proforma.pdf'],
+                subject: 'Proforma ${_title(draft)}',
+              ),
             ),
-          ],
-          fileNameOverrides: ['proforma.pdf'],
-          subject: 'Proforma ${draft.name}',
+          ),
         ),
       );
     } catch (error) {
@@ -168,7 +180,7 @@ class _DraftsScreenState extends ConsumerState<DraftsScreen> {
             )
           : PopupMenuButton<String>(
               onSelected: (action) =>
-                  action == 'pdf' ? _shareProforma(draft) : _delete(draft),
+                  action == 'pdf' ? _openProforma(draft) : _delete(draft),
               itemBuilder: (_) => const [
                 PopupMenuItem(
                   value: 'pdf',

@@ -70,4 +70,20 @@ void main() {
 
     expect(png.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47]);
   });
+
+  test('pdf descarga los bytes con GET /facturas/{id}/pdf', () async {
+    final dio = Dio(BaseOptions(baseUrl: 'https://factura.ia3x.com/apix'));
+    dio.httpClientAdapter = _FakeAdapter((options) {
+      expect(options.path, '/facturas/f1/pdf');
+      return ResponseBody.fromBytes(
+        [37, 80, 68, 70],
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['application/pdf'],
+        },
+      );
+    });
+
+    expect(await InvoicesRepository(dio).pdf('f1'), [37, 80, 68, 70]);
+  });
 }

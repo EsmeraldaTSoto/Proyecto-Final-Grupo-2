@@ -3,6 +3,7 @@ import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/core/utils/formatters.dart';
 import 'package:billify/features/invoices/data/invoices_repository.dart';
 import 'package:billify/features/invoices/domain/invoice.dart';
+import 'package:billify/features/invoices/presentation/pdf_viewer_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,24 +31,27 @@ final invoiceLinkCacheProvider = Provider<InvoiceLinkCache>(
       (ref) => InvoiceLinkCache(ref.watch(invoicesRepositoryProvider)),
 );
 
-/// Abre el PDF de la factura en el visor del teléfono.
+/// Abre el PDF de la factura en el visor dentro de la app.
 ///
-/// GET /facturas/{id}/pdf exige el token en el header y el visor externo no
-/// lo puede enviar, así que se abre el link público de /compartir.
+/// GET /facturas/{id}/pdf exige el token en el header: se descarga con Dio
+/// (que lo envía) y se muestra con pdfrx.
 Future<void> openInvoicePdf(
     BuildContext context,
     WidgetRef ref,
     Invoice invoice,
     ) async {
   final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
   try {
-    final link = await ref.read(invoiceLinkCacheProvider).linkFor(invoice.id);
-    final opened = await launchExternal(link.url);
-    if (!opened) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir el PDF.')),
-      );
-    }
+    final bytes = await ref.read(invoicesRepositoryProvider).pdf(invoice.id);
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (context) => PdfViewerScreen(
+          title: invoice.ncf.isEmpty ? 'Factura' : invoice.ncf,
+          bytes: bytes,
+        ),
+      ),
+    );
   } catch (error) {
     messenger.showSnackBar(
       SnackBar(content: Text(ApiException.from(error).message)),
