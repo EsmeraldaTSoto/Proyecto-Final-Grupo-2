@@ -102,6 +102,7 @@ class Invoice {
     this.qrUrl,
     this.cancelled = false,
     this.lines = const [],
+    this.signatureUrls = const [],
     this.createdAt,
   });
 
@@ -109,6 +110,7 @@ class Invoice {
     final location = json['ubicacion'];
     final receiver = json['receptor'];
     final items = json['items'];
+    final attachments = json['adjuntos'];
 
     return Invoice(
       id: json['id'].toString(),
@@ -135,6 +137,13 @@ class Invoice {
         for (final item in items)
           if (item is Map<String, dynamic>) InvoiceLine.fromJson(item),
       ]
+          : const [],
+      signatureUrls: attachments is List
+          ? [
+              for (final item in attachments)
+                if (item is Map && item['categoria'] == 'firma' && item['url'] != null)
+                  '${item['url']}',
+            ]
           : const [],
       createdAt: DateTime.tryParse('${json['creado']}'),
     );
@@ -163,6 +172,9 @@ class Invoice {
   final double? longitude;
 
   /// Contenido del QR (URL de consulta del timbre en la DGII).
+  /// URLs públicas de las firmas adjuntas (categoría `firma`).
+  final List<String> signatureUrls;
+
   final String? qrUrl;
   final bool cancelled;
   final List<InvoiceLine> lines;

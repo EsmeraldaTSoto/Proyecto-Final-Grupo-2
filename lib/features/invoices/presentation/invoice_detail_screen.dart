@@ -5,7 +5,10 @@ import 'package:billify/core/widgets/error_view.dart';
 import 'package:billify/core/widgets/loading_view.dart';
 import 'package:billify/features/invoices/data/invoices_repository.dart';
 import 'package:billify/features/invoices/domain/invoice.dart';
+import 'dart:typed_data';
+
 import 'package:billify/features/invoices/presentation/invoice_actions.dart';
+import 'package:billify/features/invoices/presentation/signature_screen.dart';
 import 'package:billify/features/invoices/presentation/widgets/invoice_status_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,6 +87,33 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
     await showShareSheet(context, invoice, link);
   }
 
+  /// Abre el lienzo y sube la firma como adjunto (POST /facturas/{id}/adjuntos).
+  Future<void> _sign() async {
+    final invoice = _invoice;
+    if (invoice == null || _busy) return;
+    final png = await Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(builder: (_) => const SignatureScreen()),
+    );
+    if (png == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(invoicesRepositoryProvider).uploadSignature(invoice.id, png);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Firma guardada en la factura.')),
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiException.from(error).message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final canAct = _invoice != null && !_busy;
@@ -133,7 +163,37 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
           _ItemsCard(invoice: invoice),
           const SizedBox(height: 12),
           _TotalsCard(invoice: invoice),
+          if (invoice.signatureUrls.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _Section(
+              title: 'Firma del cliente',
+              children: [
+                for (final url in invoice.signatureUrls)
+                  Container(
+                    height: 120,
+                    // Fondo blanco: la firma es tinta negra sobre PNG transparente.
+                    color: Colors.white,
+                    child: Image.network(
+                      url,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) =>
+                          const Center(child: Icon(Icons.broken_image_outlined)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _sign,
+            icon: const Icon(Icons.draw_outlined),
+            label: Text(
+              invoice.signatureUrls.isEmpty
+                  ? 'Firma del cliente'
+                  : 'Agregar otra firma',
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
