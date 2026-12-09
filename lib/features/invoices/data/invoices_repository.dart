@@ -88,6 +88,16 @@ class InvoicesRepository {
     return InvoiceShareLink.fromJson(response.data!);
   }
 
+  /// Emite una nota de débito (e-CF 33) y devuelve el id de la nota.
+  Future<String> issueDebitNote(String id, Map<String, dynamic> body) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '${ApiEndpoints.invoices}/$id/nota-debito',
+      data: body,
+    );
+    final note = response.data?['nota'];
+    return note is Map ? '${note['id'] ?? ''}' : '';
+  }
+
   /// Sube la firma dibujada (PNG) como adjunto de la factura.
   Future<void> uploadSignature(String id, Uint8List png) async {
     await _dio.post<Map<String, dynamic>>(
