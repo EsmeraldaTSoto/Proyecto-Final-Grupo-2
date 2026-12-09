@@ -16,7 +16,7 @@ class InvoicingRepository {
   Future<InvoiceEmissionResult> emitInvoice(InvoiceDraft draft) async {
     final response = await _dio.post(
       ApiEndpoints.emitInvoice,
-      data: _buildPayload(draft, discountInPrice: true),
+      data: _buildPayload(draft),
     );
 
     final body = response.data ?? <String, dynamic>{};
@@ -60,14 +60,7 @@ class InvoicingRepository {
     );
   }
 
-  // Con [discountInPrice] el descuento de cada línea va restado del precio
-  // unitario y no se envía `descuento`: el XML que arma el API para líneas
-  // con descuento (TablaSubDescuento) lo rechaza la DGII. Los totales y el
-  // ITBIS no cambian. Para /facturas/calcular se envía el descuento normal.
-  Map<String, dynamic> _buildPayload(
-    InvoiceDraft draft, {
-    bool discountInPrice = false,
-  }) {
+  Map<String, dynamic> _buildPayload(InvoiceDraft draft) {
     return {
       'tipo_ecf': '${draft.type.code}',
       if (draft.client != null) 'cliente_id': draft.client!.id,
@@ -80,23 +73,13 @@ class InvoicingRepository {
           {
             'producto_id': item.product.id,
             'cantidad': item.quantity,
-            'precio_unitario': discountInPrice && item.discount > 0
-                ? netUnitPrice(item)
-                : item.unitPrice,
-            if (!discountInPrice && item.discount > 0)
-              'descuento': item.discount,
+            'precio_unitario': item.unitPrice,
+            if (item.discount > 0) 'descuento': item.discount,
             'tasa_itbis': draft.type.isItbisExempt ? 0 : item.product.itbisRate,
           },
       ],
     };
   }
-}
-
-/// Precio unitario con el descuento de la línea ya restado, con 4 decimales
-/// para que precio × cantidad dé la base imponible al redondear a 2.
-double netUnitPrice(InvoiceDraftItem item) {
-  final net = item.taxableAmount / item.quantity;
-  return double.parse(net.toStringAsFixed(4));
 }
 
 final invoicingRepositoryProvider = Provider<InvoicingRepository>(

@@ -166,33 +166,4 @@ void main() {
       isFalse,
     );
   });
-
-  test(
-    'emitInvoice envia el descuento restado del precio, sin descuento',
-    () async {
-      final repo = _repo((options) {
-        expect(options.path, '/facturas');
-        final item =
-            ((options.data as Map<String, dynamic>)['items'] as List).single
-                as Map<String, dynamic>;
-        expect(item.containsKey('descuento'), isFalse);
-        // (100 x 2 - 10) / 2 = 95: misma base imponible de 190.
-        expect(item['precio_unitario'], 95);
-        return _json({
-          'ok': true,
-          'factura': {'id': 'f1', 'estado_dgii': 'aceptado'},
-        });
-      });
-
-      await repo.emitInvoice(draft);
-    },
-  );
-
-  test('netUnitPrice usa 4 decimales para no perder centavos', () {
-    const item = InvoiceDraftItem(product: product, quantity: 3, discount: 10);
-
-    // (300 - 10) / 3 = 96.6667; x 3 = 290.0001 -> 290.00 al redondear.
-    expect(netUnitPrice(item), 96.6667);
-    expect((netUnitPrice(item) * 3).toStringAsFixed(2), '290.00');
-  });
 }
