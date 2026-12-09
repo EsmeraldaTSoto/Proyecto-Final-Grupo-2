@@ -9,7 +9,7 @@ App Android para emitir facturas electrónicas en la DGII, gestionar clientes y 
 | Rol | Responsable | Matrícula | Alcance |
 |-----|-------------|-----------|---------|
 | 1. Capitán / líder técnico | Ana Santana | 2024-2153 | core, tema, router, APK |
-| 2. Cuenta, sesión y perfil | Esmeralda Soto | 2024-1861 | auth, profile |
+| 2. Cuenta, sesión y perfil | Esmeralda Soto | 2024-1861 | auth, profile, company |
 | 3. Clientes, productos y noticias | Jared Ramirez | 2025-1207 | clients, products, news |
 | 4. Emisión: flujo y totales | Darwin Perez | 2022-2009 | invoicing/presentation |
 | 5. Emisión: GPS, envío y estado + dashboard | Roman Desangles | 2024-0020 | invoicing/data, invoicing/domain, dashboard |
