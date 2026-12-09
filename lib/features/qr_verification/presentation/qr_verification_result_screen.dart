@@ -1,4 +1,4 @@
-﻿// Elian M. Ramirez Luciano 2019-7587
+// Elian M. Ramirez Luciano 2019-7587
 import 'package:billify/core/utils/formatters.dart';
 import 'package:billify/features/qr_verification/domain/qr_verification_result.dart';
 import 'package:flutter/material.dart';
@@ -83,29 +83,25 @@ class QrVerificationResultScreen extends StatelessWidget {
     if (result.hasDataMismatch) {
       icon = Icons.gpp_bad_outlined;
       title = 'Los datos no coinciden';
-      subtitle =
-          'El monto total o el código de seguridad del QR no coincide con la factura registrada en el sistema.';
+      subtitle = result.message ?? 'El monto total o el código de seguridad del QR no coincide con la factura registrada en el sistema.';
       background = scheme.errorContainer;
       foreground = scheme.onErrorContainer;
     } else if (result.isValid) {
       icon = Icons.verified_outlined;
       title = 'Comprobante verificado en el sistema';
-      subtitle =
-          'El código y los datos coinciden con una factura electrónica registrada.';
+      subtitle = result.message ?? 'El código y los datos coinciden con una factura electrónica registrada.';
       background = scheme.primaryContainer;
       foreground = scheme.onPrimaryContainer;
     } else if (result.payload.isDgiiUrl) {
       icon = Icons.info_outline;
       title = 'Enlace externo de la DGII detectado';
-      subtitle =
-          'El comprobante no está registrado en esta cuenta. Ábrelo en el portal oficial para validar su estado ante la DGII.';
+      subtitle = 'El comprobante no está registrado en el sistema. Ábrelo en el portal oficial para validar su estado ante la DGII.';
       background = scheme.tertiaryContainer;
       foreground = scheme.onTertiaryContainer;
     } else {
       icon = Icons.warning_amber_rounded;
       title = 'Comprobante no encontrado';
-      subtitle =
-          'El código leído no coincide con ninguna factura registrada en esta cuenta.';
+      subtitle = result.message ?? 'El código leído no coincide con ninguna factura registrada en el sistema.';
       background = scheme.errorContainer;
       foreground = scheme.onErrorContainer;
     }
@@ -193,8 +189,7 @@ class QrVerificationResultScreen extends StatelessWidget {
               _row('Monto QR', formatMoney(payload.totalAmount!)),
             if (payload.securityCode != null)
               _row('Código seguridad', payload.securityCode!),
-            if (payload.issueDate != null)
-              _row('Fecha QR', payload.issueDate!),
+            if (payload.issueDate != null) _row('Fecha QR', payload.issueDate!),
             const SizedBox(height: 8),
             Text('Cadena original:', style: textTheme.labelMedium),
             const SizedBox(height: 4),

@@ -25,6 +25,8 @@ class ApiEndpoints {
   // Emisión y facturas (roles 4, 5 y 6)
   static const String emitInvoice = '/facturas';
   static const String invoices = '/facturas';
+  static const String calculateInvoice = '/facturas/calcular';
+  static const String verifyInvoice = '/facturas/verificar';
 
   // Dashboard y estadísticas (rol 5)
   static const String statistics = '/estadisticas';

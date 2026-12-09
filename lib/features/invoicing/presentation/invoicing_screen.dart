@@ -1,4 +1,8 @@
+import 'package:billify/core/network/api_exception.dart';
 import 'package:billify/features/clients/domain/client.dart';
+import 'package:billify/features/invoicing/data/invoicing_repository.dart';
+import 'package:billify/features/invoicing/domain/invoice_calculation.dart';
+import 'package:billify/features/invoicing/presentation/widgets/calculation_confirm_dialog.dart';
 import 'package:billify/features/invoicing/domain/invoice_draft.dart';
 import 'package:billify/features/invoicing/domain/invoicing_controller.dart';
 import 'package:billify/features/invoicing/presentation/widgets/client_selector_tile.dart';
@@ -21,6 +25,7 @@ class InvoicingScreen extends ConsumerStatefulWidget {
 class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
   InvoiceDraft _draft = const InvoiceDraft();
   final _notesController = TextEditingController();
+  bool _calculating = false;
 
   @override
   void dispose() {
@@ -107,7 +112,7 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
     );
   }
 
-  void _emitInvoice() {
+  Future<void> _emitInvoice() async {
     // Validaciones del formulario
     if (_draft.items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -133,6 +138,33 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
     }
 
     final finalDraft = _draft.copyWith(notes: _notesController.text.trim());
+
+    // Totales oficiales del API (POST /facturas/calcular) antes de emitir.
+    setState(() => _calculating = true);
+    final InvoiceCalculation calculation;
+    try {
+      calculation = await ref
+          .read(invoicingRepositoryProvider)
+          .calculate(finalDraft);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _calculating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ApiException.from(error).message),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _calculating = false);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => CalculationConfirmDialog(calculation: calculation),
+    );
+    if (confirmed != true || !mounted) return;
 
     // Iniciar emisión en el controlador del Rol 5
     ref.read(invoicingControllerProvider.notifier).emitDraft(finalDraft);
@@ -318,7 +350,7 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
             SizedBox(
               height: 52,
               child: ElevatedButton.icon(
-                onPressed: emissionState.canEmitDraft(_draft)
+                onPressed: emissionState.canEmitDraft(_draft) && !_calculating
                     ? _emitInvoice
                     : null,
                 style: ElevatedButton.styleFrom(
@@ -332,6 +364,8 @@ class _InvoicingScreenState extends ConsumerState<InvoicingScreen> {
                 label: Text(
                   emissionState.isRateLimited
                       ? 'ESPERE ${emissionState.rateLimitSecondsRemaining}s'
+                      : _calculating
+                      ? 'CALCULANDO TOTALES…'
                       : 'EMITIR FACTURA ELECTRONICA',
                   style: const TextStyle(
                     fontSize: 16,

@@ -154,15 +154,28 @@ class VerifiedInvoice {
 
 /// Resultado consolidado de la validación de un código QR.
 class QrVerificationResult {
-  const QrVerificationResult({required this.payload, this.invoice});
+  const QrVerificationResult({
+    required this.payload,
+    this.invoice,
+    this.valid,
+    this.message,
+  });
 
   final QrPayloadInfo payload;
   final VerifiedInvoice? invoice;
+
+  /// Veredicto `valida` de GET /facturas/verificar; manda sobre la
+  /// comparación local cuando viene.
+  final bool? valid;
+
+  /// Mensaje del API que explica el resultado.
+  final String? message;
 
   bool get foundInSystem => invoice != null;
 
   /// Detecta discrepancias entre los datos del QR y la factura registrada.
   bool get hasDataMismatch {
+    if (valid != null) return foundInSystem && !valid!;
     final inv = invoice;
     if (inv == null) return false;
 
@@ -183,7 +196,7 @@ class QrVerificationResult {
   }
 
   /// Solo se considera verificada si existe en el sistema y los datos coinciden.
-  bool get isValid => foundInSystem && !hasDataMismatch;
+  bool get isValid => valid ?? (foundInSystem && !hasDataMismatch);
 
   /// Devuelve el enlace externo únicamente si usa HTTPS y un host oficial.
   String? get officialExternalUrl {
