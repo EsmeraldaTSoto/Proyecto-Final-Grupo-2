@@ -27,6 +27,10 @@ class ApiEndpoints {
   static const String invoices = '/facturas';
   static const String calculateInvoice = '/facturas/calcular';
   static const String verifyInvoice = '/facturas/verificar';
+  static const String drafts = '/borradores';
+
+  // Utilidades
+  static const String exchangeRates = '/tasas';
 
   // Dashboard y estadísticas (rol 5)
   static const String statistics = '/estadisticas';

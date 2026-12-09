@@ -2,6 +2,7 @@ import 'package:billify/core/theme/theme_mode.dart';
 import 'package:billify/features/auth/auth_routes.dart';
 import 'package:billify/features/invoicing/invoicing_routes.dart';
 import 'package:billify/features/news/news_routes.dart';
+import 'package:billify/features/exchange_rates/exchange_rates_routes.dart';
 import 'package:billify/features/forum/forum_routes.dart';
 import 'package:billify/features/products/products_routes.dart';
 import 'package:billify/features/qr_verification/qr_verification_routes.dart';
@@ -88,6 +89,11 @@ class MoreScreen extends ConsumerWidget {
             Icons.qr_code_scanner,
             'Verificar factura (QR)',
             () => open(QrVerificationRoutes.scanner),
+          ),
+          _MoreTile(
+            Icons.currency_exchange,
+            'Tasas de cambio',
+            () => open(ExchangeRatesRoutes.list),
           ),
           const _SectionHeader('Cuenta'),
           ListTile(
