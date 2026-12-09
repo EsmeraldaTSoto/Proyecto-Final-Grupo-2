@@ -5,7 +5,14 @@ import 'package:billify/core/widgets/error_view.dart';
 import 'package:billify/core/widgets/loading_view.dart';
 import 'package:billify/features/invoices/data/invoices_repository.dart';
 import 'package:billify/features/invoices/domain/invoice.dart';
+import 'dart:typed_data';
+
 import 'package:billify/features/invoices/presentation/invoice_actions.dart';
+import 'package:billify/features/invoices/invoices_routes.dart';
+import 'package:billify/features/invoices/presentation/debit_note_dialog.dart';
+import 'package:billify/features/invoices/presentation/signature_screen.dart';
+import 'package:billify/features/invoicing/data/location_service.dart';
+import 'package:go_router/go_router.dart';
 import 'package:billify/features/invoices/presentation/widgets/invoice_status_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,6 +91,78 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
     await showShareSheet(context, invoice, link);
   }
 
+  /// Emite una nota de débito (e-CF 33) con la ubicación actual y abre la nota.
+  Future<void> _debitNote() async {
+    final invoice = _invoice;
+    if (invoice == null || _busy) return;
+    final input = await showDialog<DebitNoteInput>(
+      context: context,
+      builder: (_) => DebitNoteDialog(ncf: invoice.ncf),
+    );
+    if (input == null || !mounted) return;
+
+    void show(String message) => ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+
+    setState(() => _busy = true);
+    try {
+      final coords = await ref
+          .read(locationServiceProvider)
+          .getCurrentCoordinates();
+      if (!mounted) return;
+      if (coords == null) {
+        show(
+          'No se pudo obtener la ubicación. Verifica que el GPS y los permisos estén activos.',
+        );
+        return;
+      }
+      final noteId = await ref
+          .read(invoicesRepositoryProvider)
+          .issueDebitNote(
+            invoice.id,
+            input.toJson(
+              latitude: coords.latitude,
+              longitude: coords.longitude,
+            ),
+          );
+      if (!mounted) return;
+      show('Nota de débito emitida.');
+      if (noteId.isNotEmpty) context.push(InvoiceRoutes.detail(noteId));
+    } catch (error) {
+      if (mounted) show(ApiException.from(error).message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Abre el lienzo y sube la firma como adjunto (POST /facturas/{id}/adjuntos).
+  Future<void> _sign() async {
+    final invoice = _invoice;
+    if (invoice == null || _busy) return;
+    final png = await Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(builder: (_) => const SignatureScreen()),
+    );
+    if (png == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(invoicesRepositoryProvider).uploadSignature(invoice.id, png);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Firma guardada en la factura.')),
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiException.from(error).message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final canAct = _invoice != null && !_busy;
@@ -133,7 +212,45 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
           _ItemsCard(invoice: invoice),
           const SizedBox(height: 12),
           _TotalsCard(invoice: invoice),
+          if (invoice.signatureUrls.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _Section(
+              title: 'Firma del cliente',
+              children: [
+                for (final url in invoice.signatureUrls)
+                  Container(
+                    height: 120,
+                    // Fondo blanco: la firma es tinta negra sobre PNG transparente.
+                    color: Colors.white,
+                    child: Image.network(
+                      url,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) =>
+                          const Center(child: Icon(Icons.broken_image_outlined)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
+          if (_canIssueDebitNote(invoice)) ...[
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _debitNote,
+              icon: const Icon(Icons.post_add_outlined),
+              label: const Text('Nota de débito'),
+            ),
+            const SizedBox(height: 8),
+          ],
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _sign,
+            icon: const Icon(Icons.draw_outlined),
+            label: Text(
+              invoice.signatureUrls.isEmpty
+                  ? 'Firma del cliente'
+                  : 'Agregar otra firma',
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -158,6 +275,13 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
     );
   }
 }
+
+/// Solo facturas (no notas) aceptadas por la DGII admiten nota de débito.
+bool _canIssueDebitNote(Invoice invoice) =>
+    const {'31', '32', '44', '45'}.contains(invoice.type) &&
+    !invoice.cancelled &&
+    (invoice.status == InvoiceStatus.accepted ||
+        invoice.status == InvoiceStatus.acceptedWithNotes);
 
 class _Section extends StatelessWidget {
   const _Section({required this.title, required this.children});

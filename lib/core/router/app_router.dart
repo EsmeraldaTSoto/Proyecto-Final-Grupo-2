@@ -10,6 +10,8 @@ import 'package:billify/features/invoices/invoices_routes.dart';
 import 'package:billify/features/invoices/presentation/invoices_screen.dart';
 import 'package:billify/features/invoicing/invoicing_routes.dart';
 import 'package:billify/features/news/news_routes.dart';
+import 'package:billify/features/drafts/drafts_routes.dart';
+import 'package:billify/features/exchange_rates/exchange_rates_routes.dart';
 import 'package:billify/features/forum/forum_routes.dart';
 import 'package:billify/features/products/products_routes.dart';
 import 'package:billify/features/qr_verification/qr_verification_routes.dart';
@@ -55,6 +57,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ...videoRoutes(),
       ...forumRoutes(),
       ...qrVerificationRoutes(),
+      ...exchangeRatesRoutes(),
+      ...draftsRoutes(),
       ...invoiceRoutes(),
       ...invoicingRoutes(),
       StatefulShellRoute.indexedStack(

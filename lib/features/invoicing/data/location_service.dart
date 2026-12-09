@@ -12,6 +12,7 @@ class LocationService {
   const LocationService();
 
   static const Duration maxLastKnownAge = Duration(minutes: 5);
+  static const Duration maxApproximateAge = Duration(minutes: 30);
 
   // Obtiene las coordenadas actuales si hay permiso y ubicación activa.
   // Usa precisión media (Wi-Fi + GPS) para fijar rápido en interiores y
@@ -31,11 +32,19 @@ class LocationService {
         return null;
       }
 
+      // Con "ubicación aproximada" Android solo entrega ubicaciones de baja
+      // precisión y con poca frecuencia: se pide precisión baja, se espera más
+      // y se acepta una última ubicación más vieja (igual es de ~2 km).
+      final reduced =
+          await Geolocator.getLocationAccuracy() ==
+          LocationAccuracyStatus.reduced;
+      final maxAge = reduced ? maxApproximateAge : maxLastKnownAge;
+
       try {
         final position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.medium,
-            timeLimit: Duration(seconds: 12),
+          locationSettings: LocationSettings(
+            accuracy: reduced ? LocationAccuracy.low : LocationAccuracy.medium,
+            timeLimit: Duration(seconds: reduced ? 20 : 12),
           ),
         );
 
@@ -46,7 +55,7 @@ class LocationService {
       } catch (_) {
         final lastKnown = await Geolocator.getLastKnownPosition();
         if (lastKnown != null &&
-            DateTime.now().difference(lastKnown.timestamp) < maxLastKnownAge) {
+            DateTime.now().difference(lastKnown.timestamp) < maxAge) {
           return GeoCoordinates(
             latitude: lastKnown.latitude,
             longitude: lastKnown.longitude,

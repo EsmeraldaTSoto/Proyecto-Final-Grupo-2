@@ -71,7 +71,11 @@ abstract final class InvoiceTotalsCalculator {
   }
 
   /// Calcula el resumen financiero completo para una lista de ítems de factura.
-  static InvoiceTotalsSummary calculate(List<InvoiceDraftItem> items) {
+  /// Con [itbisExempt] (tipo 44) todas las líneas van al 0 %.
+  static InvoiceTotalsSummary calculate(
+    List<InvoiceDraftItem> items, {
+    bool itbisExempt = false,
+  }) {
     double subtotal = 0.0;
     double totalDiscount = 0.0;
     double totalItbis = 0.0;
@@ -80,8 +84,8 @@ abstract final class InvoiceTotalsCalculator {
     for (final item in items) {
       final taxable = calculateTaxableAmount(item);
       final discount = item.discount < 0 ? 0.0 : item.discount;
-      final rate = getEffectiveItbisRate(item);
-      final itbis = calculateItbisAmount(item);
+      final rate = itbisExempt ? 0 : getEffectiveItbisRate(item);
+      final itbis = itbisExempt ? 0.0 : calculateItbisAmount(item);
 
       subtotal += taxable;
       totalDiscount += discount;

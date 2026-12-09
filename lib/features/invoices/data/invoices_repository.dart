@@ -1,4 +1,6 @@
 // Yassil Del Orbe 2024-2536 (rol 6 - Mis facturas)
+import 'dart:typed_data';
+
 import 'package:billify/core/config/api_endpoints.dart';
 import 'package:billify/core/network/api_client.dart';
 import 'package:billify/features/invoices/domain/invoice.dart';
@@ -84,6 +86,41 @@ class InvoicesRepository {
       data: {'horas': hours.clamp(1, 168)},
     );
     return InvoiceShareLink.fromJson(response.data!);
+  }
+
+  /// PDF de la factura (GET /facturas/{id}/pdf, con token).
+  Future<Uint8List> pdf(String id) async {
+    final response = await _dio.get<List<int>>(
+      '${ApiEndpoints.invoices}/$id/pdf',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(response.data ?? const []);
+  }
+
+  /// Emite una nota de débito (e-CF 33) y devuelve el id de la nota.
+  Future<String> issueDebitNote(String id, Map<String, dynamic> body) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '${ApiEndpoints.invoices}/$id/nota-debito',
+      data: body,
+    );
+    final note = response.data?['nota'];
+    return note is Map ? '${note['id'] ?? ''}' : '';
+  }
+
+  /// Sube la firma dibujada (PNG) como adjunto de la factura.
+  Future<void> uploadSignature(String id, Uint8List png) async {
+    await _dio.post<Map<String, dynamic>>(
+      '${ApiEndpoints.invoices}/$id/adjuntos',
+      data: FormData.fromMap({
+        'archivo': MultipartFile.fromBytes(
+          png,
+          filename: 'firma.png',
+          contentType: DioMediaType('image', 'png'),
+        ),
+        'categoria': 'firma',
+        'descripcion': 'Firma del cliente al recibir',
+      }),
+    );
   }
 }
 

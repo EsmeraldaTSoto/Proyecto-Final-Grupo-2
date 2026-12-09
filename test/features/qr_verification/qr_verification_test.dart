@@ -1,4 +1,4 @@
-﻿// Elian M. Ramirez Luciano 2019-7587
+// Elian M. Ramirez Luciano 2019-7587
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -71,186 +71,114 @@ void main() {
     });
   });
 
-  group('QrVerificationRepository.verify', () {
-    test('verifica factura cuando e-NCF, MontoTotal y CodigoSeguridad coinciden', () async {
+  group('QrVerificationRepository.verify (GET /facturas/verificar)', () {
+    Dio dioWith(Future<ResponseBody> Function(RequestOptions) handler) {
       final dio = Dio(BaseOptions(baseUrl: 'https://factura.ia3x.com/apix'));
-      dio.httpClientAdapter = _FakeAdapter((options) async {
-        expect(options.path, '/facturas');
-        return _jsonResponse({
-          'facturas': [
-            {
-              'id': 10,
-              'encf': 'E310000000099',
-              'estado_dgii': 'Aceptada',
-              'total': 2360.0,
-              'codigo_seguridad': 'XYZ789',
-            },
-          ],
-        });
-      });
+      dio.httpClientAdapter = _FakeAdapter(handler);
+      return dio;
+    }
 
-      final repo = QrVerificationRepository(dio);
-      final result = await repo.verify(
-        'https://ecf.dgii.gov.do/TesteCF/ConsultaTimbre?eNCF=E310000000099&MontoTotal=2360.00&CodigoSeguridad=XYZ789',
+    test('envia el QR completo y marca valida cuando el API lo confirma', () async {
+      const url =
+          'https://ecf.dgii.gov.do/TesteCF/ConsultaTimbre?eNCF=E310000000099&MontoTotal=2360.00&CodigoSeguridad=XYZ789';
+      final repo = QrVerificationRepository(
+        dioWith((options) async {
+          expect(options.path, '/facturas/verificar');
+          expect(options.queryParameters['qr'], url);
+          return _jsonResponse({
+            'ok': true,
+            'encontrada': true,
+            'valida': true,
+            'mensaje': 'Factura valida',
+            'consulta_dgii_url': url,
+            'factura': {'id': '10', 'ncf': 'E310000000099', 'total': 2360.0},
+          });
+        }),
       );
 
+      final result = await repo.verify(url);
+
       expect(result.foundInSystem, isTrue);
+      expect(result.isValid, isTrue);
       expect(result.hasDataMismatch, isFalse);
-      expect(result.isValid, isTrue);
-      expect(result.officialExternalUrl, isNotNull);
-    });
-
-    test('marca hasDataMismatch e invalida cuando MontoTotal no coincide', () async {
-      final dio = Dio(BaseOptions(baseUrl: 'https://factura.ia3x.com/apix'));
-      dio.httpClientAdapter = _FakeAdapter((_) async {
-        return _jsonResponse({
-          'facturas': [
-            {
-              'id': 10,
-              'encf': 'E310000000099',
-              'estado_dgii': 'Aceptada',
-              'total': 2360.0,
-              'codigo_seguridad': 'XYZ789',
-            },
-          ],
-        });
-      });
-
-      final repo = QrVerificationRepository(dio);
-      final result = await repo.verify(
-        'https://ecf.dgii.gov.do/TesteCF/ConsultaTimbre?eNCF=E310000000099&MontoTotal=9999.00&CodigoSeguridad=XYZ789',
-      );
-
-      expect(result.foundInSystem, isTrue);
-      expect(result.hasDataMismatch, isTrue);
-      expect(result.isValid, isFalse);
-    });
-
-    test('marca hasDataMismatch e invalida cuando CodigoSeguridad no coincide', () async {
-      final dio = Dio(BaseOptions(baseUrl: 'https://factura.ia3x.com/apix'));
-      dio.httpClientAdapter = _FakeAdapter((_) async {
-        return _jsonResponse({
-          'facturas': [
-            {
-              'id': 10,
-              'encf': 'E310000000099',
-              'estado_dgii': 'Aceptada',
-              'total': 2360.0,
-              'codigo_seguridad': 'XYZ789',
-            },
-          ],
-        });
-      });
-
-      final repo = QrVerificationRepository(dio);
-      final result = await repo.verify(
-        'https://ecf.dgii.gov.do/TesteCF/ConsultaTimbre?eNCF=E310000000099&MontoTotal=2360.00&CodigoSeguridad=OTRO00',
-      );
-
-      expect(result.foundInSystem, isTrue);
-      expect(result.hasDataMismatch, isTrue);
-      expect(result.isValid, isFalse);
-    });
-
-    test('oculta officialExternalUrl cuando el enlace no es HTTPS oficial', () async {
-      final dio = Dio(BaseOptions(baseUrl: 'https://factura.ia3x.com/apix'));
-      dio.httpClientAdapter = _FakeAdapter((_) async {
-        return _jsonResponse({'facturas': []});
-      });
-
-      final repo = QrVerificationRepository(dio);
-      final result = await repo.verify(
-        'https://sitio-falso.com/verificar?eNCF=E310000000099',
-      );
-
-      expect(result.payload.isDgiiUrl, isFalse);
-      expect(result.officialExternalUrl, isNull);
-    });
-
-    test('codifica el ID con Uri.encodeComponent al consultar detalle', () async {
-      final dio = Dio(BaseOptions(baseUrl: 'https://factura.ia3x.com/apix'));
-      dio.httpClientAdapter = _FakeAdapter((options) async {
-        expect(options.path, '/facturas/48');
-        return _jsonResponse({
-          'factura': {
-            'id': 48,
-            'encf': 'E310000000048',
-            'estado_dgii': 'Aceptada',
-            'total': 1000.0,
-          },
-        });
-      });
-
-      final repo = QrVerificationRepository(dio);
-      final result = await repo.verify('48');
-
-      expect(result.isValid, isTrue);
-      expect(result.invoice?.id, '48');
+      expect(result.message, 'Factura valida');
+      expect(result.invoice!.encf, 'E310000000099');
+      expect(result.officialExternalUrl, url);
     });
 
     test(
-      'retorna null cuando el API devuelve facturas que no coinciden exactamente',
+      'marca discrepancia cuando el API la encuentra pero no es valida',
       () async {
-        final dio = Dio(BaseOptions(baseUrl: 'https://factura.ia3x.com/apix'));
-        dio.httpClientAdapter = _FakeAdapter((_) async {
-          return _jsonResponse({
-            'facturas': [
-              {
-                'id': 1,
-                'encf': 'E310000000001',
-                'estado_dgii': 'Aceptada',
-                'total': 500.0,
-              },
-            ],
-          });
-        });
+        final repo = QrVerificationRepository(
+          dioWith(
+            (_) async => _jsonResponse({
+              'ok': true,
+              'encontrada': true,
+              'valida': false,
+              'mensaje': 'El monto no coincide',
+              'factura': {'id': '10', 'ncf': 'E310000000099', 'total': 2360.0},
+            }),
+          ),
+        );
 
-        final repo = QrVerificationRepository(dio);
-        final result = await repo.verify('E310000000999');
+        final result = await repo.verify(
+          'https://ecf.dgii.gov.do/TesteCF/ConsultaTimbre?eNCF=E310000000099&MontoTotal=9999.00',
+        );
 
-        expect(result.foundInSystem, isFalse);
+        expect(result.foundInSystem, isTrue);
+        expect(result.hasDataMismatch, isTrue);
         expect(result.isValid, isFalse);
-        expect(result.invoice, isNull);
       },
     );
 
-    test('un enlace DGII no encontrado en el sistema no se marca como valido', () async {
-      final dio = Dio(BaseOptions(baseUrl: 'https://factura.ia3x.com/apix'));
-      dio.httpClientAdapter = _FakeAdapter((_) async {
-        return _jsonResponse({'facturas': []});
-      });
-
-      final repo = QrVerificationRepository(dio);
-      final result = await repo.verify(
-        'https://ecf.dgii.gov.do/TesteCF/ConsultaTimbre?eNCF=E310000000777',
+    test('envia ncf cuando el texto leido es un e-NCF', () async {
+      final repo = QrVerificationRepository(
+        dioWith((options) async {
+          expect(options.queryParameters['ncf'], 'E310000000001');
+          expect(options.queryParameters.containsKey('qr'), isFalse);
+          return _jsonResponse({
+            'ok': true,
+            'encontrada': false,
+            'valida': false,
+          });
+        }),
       );
 
-      expect(result.payload.isDgiiUrl, isTrue);
-      expect(result.officialExternalUrl, isNotNull);
+      final result = await repo.verify('e310000000001');
+
       expect(result.foundInSystem, isFalse);
       expect(result.isValid, isFalse);
+      expect(result.hasDataMismatch, isFalse);
     });
 
-    test('maneja HTTP 404 sin lanzar excepcion', () async {
-      final dio = Dio(BaseOptions(baseUrl: 'https://factura.ia3x.com/apix'));
-      dio.httpClientAdapter = _FakeAdapter((_) async {
-        return _jsonResponse({'mensaje': 'No encontrada'}, 404);
-      });
+    test(
+      '422 (QR que no es de la DGII) devuelve no valida con el mensaje del API',
+      () async {
+        final repo = QrVerificationRepository(
+          dioWith(
+            (_) async => _jsonResponse({
+              'ok': false,
+              'error': 'QR invalido',
+              'codigo': 'QR_INVALIDO',
+            }, 422),
+          ),
+        );
 
-      final repo = QrVerificationRepository(dio);
-      final result = await repo.verify('9999');
+        final result = await repo.verify('https://sitio-falso.com/x');
 
-      expect(result.foundInSystem, isFalse);
-      expect(result.invoice, isNull);
-    });
+        expect(result.foundInSystem, isFalse);
+        expect(result.isValid, isFalse);
+        expect(result.message, isNotEmpty);
+      },
+    );
 
-    test('propaga errores de red o servidor para ser manejados por la UI', () async {
-      final dio = Dio(BaseOptions(baseUrl: 'https://factura.ia3x.com/apix'));
-      dio.httpClientAdapter = _FakeAdapter((_) async {
-        return _jsonResponse({'mensaje': 'Error interno'}, 500);
-      });
+    test('propaga errores del servidor distintos de 404 y 422', () async {
+      final repo = QrVerificationRepository(
+        dioWith(
+          (_) async => _jsonResponse({'ok': false, 'error': 'Fallo'}, 500),
+        ),
+      );
 
-      final repo = QrVerificationRepository(dio);
       expect(() => repo.verify('E310000000001'), throwsA(isA<DioException>()));
     });
   });
