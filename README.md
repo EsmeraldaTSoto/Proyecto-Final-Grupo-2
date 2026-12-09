@@ -37,3 +37,5 @@ Clonen fuera de cualquier otro proyecto Flutter. No ejecuten `flutter create`.
 - Ramas: `feature/<módulo>-<tarea>`. Commits con Conventional Commits.
 - Todo PR lo revisa alguien de otro módulo.
 - El token nunca va en el código ni en el repositorio.
+## Arquitectura
+<img width="9370" height="6175" alt="diagram" src="https://github.com/user-attachments/assets/15fce465-68d1-4e91-b98f-6f1b8c70519c" />
