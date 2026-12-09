@@ -12,6 +12,8 @@ class InvoiceSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final summary = InvoiceTotalsCalculator.calculate(draft.items);
+    final hasDiscount = summary.totalDiscount > 0;
+    final grossSubtotal = summary.subtotal + summary.totalDiscount;
 
     return Card(
       elevation: 2,
@@ -37,16 +39,26 @@ class InvoiceSummaryCard extends StatelessWidget {
               ],
             ),
             const Divider(height: 20),
-            _SummaryRow(
-              label: 'Subtotal (sin ITBIS)',
-              value: 'RD\$ ${summary.subtotal.toStringAsFixed(2)}',
-            ),
-            if (summary.totalDiscount > 0) ...[
+            if (hasDiscount) ...[
+              _SummaryRow(
+                label: 'Subtotal Bruto',
+                value: 'RD\$ ${grossSubtotal.toStringAsFixed(2)}',
+              ),
               const SizedBox(height: 6),
               _SummaryRow(
                 label: 'Descuento Total',
                 value: '-RD\$ ${summary.totalDiscount.toStringAsFixed(2)}',
                 valueColor: Colors.orange[800],
+              ),
+              const SizedBox(height: 6),
+              _SummaryRow(
+                label: 'Subtotal Neto (sin ITBIS)',
+                value: 'RD\$ ${summary.subtotal.toStringAsFixed(2)}',
+              ),
+            ] else ...[
+              _SummaryRow(
+                label: 'Subtotal (sin ITBIS)',
+                value: 'RD\$ ${summary.subtotal.toStringAsFixed(2)}',
               ),
             ],
             const SizedBox(height: 6),
